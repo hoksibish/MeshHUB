@@ -13,3 +13,21 @@
 - **Persistence:** The owner approved the in-memory fixture repository for M0 and deferred encrypted on-disk persistence. **Encryption is mandatory before storing real message history.** `MessageRepository` is a domain port; the fixture is separate in `testing.dart`. An encrypted store should implement the port and be injected at the app composition boundary without rewriting the existing messaging models or adapters. The current UI still uses static demo samples, not the repository: wire it to the port before real history. Design and test encrypted SQLite/key custody before claiming the M3 history gate complete.
 - **M1 gate:** Begin real Heltec V3 / MeshCore 1.18.0 Bluetooth work only after the M0 PR is reviewed and merged. Prioritize discovery, pairing/authentication, connection, real device metadata, receive, test send, and automatic reconnection. Simulated results are not hardware proof; stop at M1 acceptance review.
 - Choose a maintained BLE bridge only after device-level pairing/GATT/notification evidence. Linux `bluez` D-Bus is a feasible candidate, not an adopted production adapter.
+
+
+## Encrypted history preview
+
+- Owner explicitly requested encrypted message history, authorizing this persistence milestone. Real message persistence now goes through the domain `MessageHistoryRepository` / `MessageRepository` ports. The desktop composition root injects an AES-256-GCM repository and a Linux Secret Service key store; read-only radio CLI probes and tests do not implicitly persist real data.
+- This increment uses a bounded authenticated encrypted snapshot (10,000 records / 16 MiB), not SQLCipher. The proposed SQLite/indexed-history architecture remains future work. The snapshot avoids unencrypted SQL journals/indexes and native database packaging while delivering verified encrypted restart recovery. No claim of completing all M3 search/contact/backup requirements is made.
+- The encryption key is generated randomly and kept in the persistent default OS keyring, never beside ciphertext. Missing/locked keys, failed authentication, unsupported files and writer contention fail closed without plaintext fallback or destructive reset. The keyring's security and the OS session remain trust boundaries; application PIN locking and key backup/recovery are separate scope.
+- History is a read-only archive separate from the live channel composer. Source radio/protocol/channel-key fingerprints stay in encrypted records; a historical channel slot never becomes a live send target. Local acceptance continues to mean peer delivery unverified. Simulated messages and drafts are excluded; saving/retrying storage never transmits RF.
+
+## MeshCore send investigation — 2026-11-27
+
+- Owner authorized investigating the reported inline-composer regression and strengthening composer-to-history testing. Keep RF hardware acceptance separate from synthetic path coverage; no radio operation is needed for this code investigation.
+- Preserve the existing channel encoder: historical and pinned upstream 1.18.0 comparisons found no demonstrated layout regression. Fix only the independently reproduced completion-handler draft loss. Do not claim this fixes the reported peer nonreceipt.
+- Add combined widget/session/encryption/reopen coverage with a fake BLE boundary rather than overriding `sendChannel`. Existing unit/UI tests remain, but do not independently prove the combined path or recipient delivery. See `docs/MESHCORE-SEND-INVESTIGATION.md`.
+
+## 2026-11-28 — Incremental worldwide raster map preview
+
+Owner explicitly requested the Map section and a topo option, with deployment anywhere in mind. Implement a renderer/provider boundary using pure Flutter raster tiles, OpenStreetMap and OpenTopoMap interactive defaults, runtime custom XYZ sources, and read-only licensed raster MBTiles for offline operation. No account, paid service, public-server region downloader or background map fetch is introduced. Contact coordinates are now retained in the selected connection's memory and labeled as unverified reports. Online tiles require explicit activation because requests reveal viewed areas. Provider terms require an operated/contracted backend before broad rollout. This requested map slice does not complete M6 terrain/RF modeling or advance/approve M1 hardware acceptance.

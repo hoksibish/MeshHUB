@@ -7,11 +7,18 @@ environment:
   sdk: ^3.14.0
 
 dependencies:
+  dbus: 0.8.1
+  bluez: 0.9.0
+  cryptography: 2.9.0
   flutter:
     sdk: flutter
   material_ui: ^1.11.1
   meshhub_domain:
     path: ../../packages/meshhub_domain
+  flutter_map: 8.3.2
+  latlong2: ^0.10.1
+  sqlite3: 2.9.4
+  http: 1.6.0
 
 dev_dependencies:
   flutter_test:
@@ -20,3 +27,5 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/firmware_hardware_catalog.json
