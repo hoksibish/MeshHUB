@@ -1,6 +1,6 @@
 # MeshHub Linux M1 field-test build
 
-The **Radios** panel can discover/select and, when needed, pair a MeshCore device, perform an authenticated GATT/Companion handshake, display read-only device metadata, receive messages into volatile memory, and prepare guarded channel/direct test sends. The **Inbox** has a simulation toggle and labels live versus sample data. MeshCore receive and locally accepted outgoing messages can now be saved to authenticated encrypted local history; RF receipt/delivery still needs a second endpoint. See `../../FIELD-TEST.md` before field use.
+The **Radios** panel can discover/select and, when needed, pair a MeshCore device, perform an authenticated GATT/Companion handshake, display read-only device metadata, receive messages into volatile memory, and prepare guarded channel/direct test sends. The **Inbox** shows live session messages; simulated examples are no longer offered in the app. MeshCore receive and locally accepted outgoing messages can now be saved to authenticated encrypted local history; RF receipt/delivery still needs a second endpoint. See `../../FIELD-TEST.md` before field use.
 
 ## Omarchy setup
 
@@ -25,6 +25,14 @@ cd ~/MeshHUB
 ```
 
 The built binary is at `build/linux/x64/release/bundle/meshhub_flutter`. The `bundle/` directory (not only the executable) is required to run the release app. For a noninteractive shell on this Omarchy session, `WAYLAND_DISPLAY=wayland-1` and `DISPLAY=:0` were needed to launch a window; normal graphical terminals inherit those automatically.
+
+## MeshCore nodes and repeaters
+
+Open **Nodes** after connecting a MeshCore radio. Its stored contacts load automatically, with repeater roles, search, **Repeaters only**, a local **Refresh nodes** action and expandable identity/timestamp details. Advertisement notifications update the session view. Stored contacts and advertisements do not prove current reachability or a direct RF link. Node metadata remains in memory and clears on disconnect. Meshtastic node inventory is not implemented. See [node inventory and physical checks](../../docs/MESHCORE-NODES.md).
+
+## Map: streets, topo and offline
+
+Open **Map** and enable **Online map tiles**, then choose **Streets** (OpenStreetMap) or **Topographic** (OpenTopoMap). Reported MeshCore positions appear as local pins; **Fit nodes**, **Repeaters only**, marker details and Nodes → **View on map** are available. No position is invented for a node that has not supplied coordinates. Map options includes coordinate navigation, a custom HTTPS raster XYZ source and read-only local raster **MBTiles** (including topo packages). Online tiles are opt-in; no offline downloads are made from public servers. See [sources, licensing, offline format and limitations](../../docs/MAPS.md). Numerical terrain/RF planning and Meshtastic positions remain unimplemented.
 
 ## Firmware Manager — offline hardware catalog and USB flashing
 
@@ -100,11 +108,11 @@ See `../../docs/MESHTASTIC-BLE.md` for protocol sources and the physical accepta
 
 - `packages/meshhub_domain`: protocol identifiers, radio and message models, adapter/transport/repository ports.
 - `packages/meshhub_domain/lib/testing.dart`: explicitly simulated adapters, fake byte transport and in-memory sample data.
-- `apps/meshhub_flutter`: adaptive Linux UI with theme choices; explicit BLE scan/selection, live read-only firmware/RF panel, guarded send composer, volatile real inbox and simulated examples toggle.
+- `apps/meshhub_flutter`: adaptive Linux UI with theme choices; explicit BLE scan/selection, live read-only firmware/RF panel, guarded send composer, volatile real inbox.
 - `apps/meshhub_flutter/lib/field_session.dart`: selected-device Companion handshake, in-memory receive/diagnostics, bounded reconnect, no outbound replay. `meshcore_ble_transport.dart` owns BlueZ GATT, while the domain codec owns Companion frames.
 - `docs/BLE-FEASIBILITY.md` and `docs/M1-HARDWARE-RESULTS.md`: Bluetooth baseline and actual hardware evidence.
 
-The mock inbox remains clearly marked. Local radio acceptance is not recipient delivery. The live channel view remains a session view; use the History icon or Settings → Privacy → View encrypted history for the durable, read-only archive. If the keyring or vault is unavailable, messages remain in RAM and the app reports the unsaved state. See `../../docs/ENCRYPTED-HISTORY.md`.
+Local radio acceptance is not recipient delivery. The live channel view remains a session view; use the History icon or Settings → Privacy → View encrypted history for the durable, read-only archive. If the keyring or vault is unavailable, messages remain in RAM and the app reports the unsaved state. See `../../docs/ENCRYPTED-HISTORY.md`.
 
 
 ## Encrypted message history (Linux)

@@ -52,6 +52,9 @@ class ChannelRadio extends MeshCoreBleTransport {
       info[1] = 14;
       info[3] = 3;
       incoming.add(info);
+    } else if (command.first == 4) {
+      incoming.add([2, 0, 0, 0, 0]);
+      incoming.add([4, 0, 0, 0, 0]);
     } else if (command.first == 31) {
       final name = switch (command[1]) {
         0 => 'Public',

@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshhub_domain/meshhub_domain.dart';
 import 'package:meshhub_domain/meshcore_protocol.dart';
-import 'package:meshhub_domain/testing.dart';
 
 import 'field_session.dart';
+import 'meshcore_nodes_view.dart';
+import 'mesh_map_view.dart';
+import 'map_workspace.dart';
 import 'meshcore_pairing_prompt.dart';
 import 'firmware_manager_screen.dart';
 import 'linux_meshcore_ble.dart';
@@ -41,12 +43,12 @@ class _MeshHubAppState extends State<MeshHubApp> {
   int destination = 0;
   late final MeshCoreFieldSession field;
   final meshtastic = MeshtasticSession();
+  final mapWorkspace = MapWorkspace();
   final messageInput = TextEditingController();
   final channelMessageInput = TextEditingController();
   final keyPrefixInput = TextEditingController();
   int? selectedChannel;
   String? _selectedChannelName;
-  bool showExamples = false;
   bool verifiedDestination = false;
   StreamSubscription<void>? _historyChanges;
 
@@ -116,6 +118,7 @@ class _MeshHubAppState extends State<MeshHubApp> {
   void dispose() {
     meshtastic.removeListener(_refreshConnection);
     meshtastic.dispose();
+    mapWorkspace.dispose();
     field.removeListener(_refresh);
     unawaited(_historyChanges?.cancel());
     if (widget.fieldSession == null) {
@@ -729,169 +732,17 @@ class _MeshHubAppState extends State<MeshHubApp> {
     return SizedBox(width: 150, child: Card(child: content));
   }
 
-  Widget _nodesView(BuildContext context) {
-    return ListView(
-      padding: EdgeInsets.all(20),
-      children: [
-        _screenHeading(
-          context,
-          'Nodes',
-          'MeshCore and Meshtastic · verified network information only',
-          Icons.hub_outlined,
-        ),
-        const SizedBox(height: 14),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            _metricCard(
-              Icons.hub_outlined,
-              'Unavailable',
-              'Verified node inventory',
-              _accent,
-            ),
-            _metricCard(
-              Icons.bluetooth_connected,
-              field.connected ? 'Connected' : 'Offline',
-              'MeshCore companion',
-              _accent,
-            ),
-            _metricCard(
-              Icons.tag_outlined,
-              '${field.channels.length}',
-              'Configured channels (not nodes)',
-              _accent,
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        _sectionPanel(
-          context,
-          title: 'Node inventory',
-          icon: Icons.radar_outlined,
-          subtitle: 'No live node inventory source is connected yet',
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.info_outline, size: 19, color: _accent),
-                  const SizedBox(width: 10),
-                  const Expanded(
-                    child: Text(
-                      'MeshHub can read the attached radio and its channels, '
-                      'but node discovery and telemetry are not implemented. '
-                      'An empty inventory here does not mean the mesh is empty.',
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  OutlinedButton.icon(
-                    onPressed: () => setState(() => destination = 4),
-                    icon: const Icon(Icons.router_outlined, size: 18),
-                    label: const Text('Radio details'),
-                  ),
-                  TextButton.icon(
-                    onPressed: () => setState(() => destination = 1),
-                    icon: const Icon(Icons.tag_outlined, size: 18),
-                    label: const Text('Open channels'),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        _sectionPanel(
-          context,
-          title: 'Telemetry readiness',
-          icon: Icons.monitor_heart_outlined,
-          subtitle:
-              'Fields will appear only when a protocol adapter reports them',
-          child: Column(
-            children: [
-              _readout(context, 'Node identity', 'Awaiting verified discovery'),
-              _readout(context, 'Last heard / hops', 'Not available'),
-              _readout(context, 'Signal / battery', 'Not available'),
-              _readout(context, 'Location', 'Not available'),
-              const SizedBox(height: 6),
-              Text(
-                'No simulated nodes, inferred reachability, or fabricated '
-                'signal statistics are displayed.',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _mapView(BuildContext context) => _featurePlaceholder(
-    context,
-    'Map',
-    Icons.map_outlined,
-    'Your mesh network, locations, and eventual RF coverage planning.',
-    'Live node positions and offline terrain regions have not been connected yet.',
+  Widget _nodesView(BuildContext context) => MeshCoreNodesView(
+    session: field,
+    onRadioDetails: () => setState(() => destination = 4),
+    onShowMap: (node) {
+      mapWorkspace.focusNode(node);
+      setState(() => destination = 3);
+    },
   );
 
-  Widget _featurePlaceholder(
-    BuildContext context,
-    String title,
-    IconData icon,
-    String description,
-    String detail,
-  ) {
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 620),
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Card(
-            child: Padding(
-              padding: const EdgeInsets.all(28),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  CircleAvatar(
-                    radius: 34,
-                    backgroundColor: _accent.withValues(alpha: 0.15),
-                    child: Icon(icon, color: _accent, size: 34),
-                  ),
-                  const SizedBox(height: 18),
-                  Text(
-                    title,
-                    style: Theme.of(context).textTheme.headlineSmall
-                        ?.copyWith(fontWeight: FontWeight.w800),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(description, textAlign: TextAlign.center),
-                  const SizedBox(height: 8),
-                  Text(
-                    detail,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                  const SizedBox(height: 16),
-                  OutlinedButton.icon(
-                    onPressed: () => setState(() => destination = 4),
-                    icon: const Icon(Icons.router_outlined),
-                    label: const Text('View radios'),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget _mapView(BuildContext context) =>
+      MeshMapView(session: field, workspace: mapWorkspace);
 
   Widget _settingsView(BuildContext context) => ListView(
     padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
@@ -1000,16 +851,6 @@ class _MeshHubAppState extends State<MeshHubApp> {
     ],
   );
 
-  Widget _banner() => const Card(
-    child: ListTile(
-      leading: Icon(Icons.science_outlined),
-      title: Text('SIMULATED DATA — no radio connected'),
-      subtitle: Text(
-        'Samples are not received messages or RF delivery evidence.',
-      ),
-    ),
-  );
-
   Widget _inbox() => LayoutBuilder(
     builder: (context, constraints) {
       final wide = constraints.maxWidth >= 760;
@@ -1038,7 +879,6 @@ class _MeshHubAppState extends State<MeshHubApp> {
       ...field.messages.where(
         (m) => !m.conversationId.startsWith('meshcore-channel-'),
       ),
-      if (showExamples) ...MockRadioAdapter.sampleInbox(),
     ].where((m) => filter == null || m.protocol == filter).toList();
     return ListView(
       padding: EdgeInsets.all(theme == MeshHubTheme.retro82 ? 12 : 16),
@@ -1108,14 +948,6 @@ class _MeshHubAppState extends State<MeshHubApp> {
               ),
             ),
           ),
-        Divider(height: theme == MeshHubTheme.retro82 ? 20 : 32),
-        SwitchListTile(
-          title: const Text('Show simulated examples'),
-          subtitle: const Text('Off = live in-memory messages only'),
-          value: showExamples,
-          onChanged: (value) => setState(() => showExamples = value),
-        ),
-        if (showExamples) _banner(),
       ],
     );
   }

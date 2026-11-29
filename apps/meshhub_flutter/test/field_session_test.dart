@@ -27,6 +27,10 @@ class FieldTransport extends MeshCoreBleTransport {
   Completer<void>? holdSend;
   Completer<void>? holdChannel;
   int maxChannels = 2;
+  List<List<int>> contactsReply = const [
+    [2, 0, 0, 0, 0],
+    [4, 0, 0, 0, 0],
+  ];
   int identityByte = 1;
   final channelNames = <int, String>{};
   List<int>? Function(int)? channelReply;
@@ -71,6 +75,10 @@ class FieldTransport extends MeshCoreBleTransport {
       info.setRange(20, 29, 'Heltec V3'.codeUnits);
       info.setRange(60, 67, 'v1.18.0'.codeUnits);
       incoming.add(info);
+    } else if (frame[0] == 4) {
+      for (final reply in contactsReply) {
+        incoming.add(reply);
+      }
     } else if (frame[0] == 10) {
       incoming.add([10]);
     } else if (frame[0] == 0x1f) {
@@ -140,6 +148,7 @@ void main() {
         [0x1f, 1],
         [0x1f, 2],
         [0x1f, 3],
+        [4],
       ]);
       expect(session.channels.map((c) => '${c.index}:${c.name}'), [
         '0:Town',
@@ -218,7 +227,7 @@ void main() {
     device.holdChannel!.complete();
     await connection;
     await Future<void>.delayed(Duration.zero);
-    expect(device.writes.map((f) => f.first), [1, 22, 0x1f, 10]);
+    expect(device.writes.map((f) => f.first), [1, 22, 0x1f, 10, 4]);
     expect(session.channelsError, isNull);
   });
 
@@ -255,7 +264,7 @@ void main() {
       expect(session.deviceInfo?.model, 'Heltec V3');
       expect(session.deviceInfo?.version, 'v1.18.0');
       expect(session.identity?.radioPreset.frequencyKHz, 910525);
-      expect(device.writes.map((e) => e.first), [1, 22, 0x1f, 0x1f]);
+      expect(device.writes.map((e) => e.first), [1, 22, 0x1f, 0x1f, 4]);
     },
   );
 
@@ -353,7 +362,7 @@ void main() {
         session.sendChannel(channel: 0, text: 'test', verified: false),
         throwsStateError,
       );
-      expect(device.writes.length, 4);
+      expect(device.writes.length, 5);
       final result = await session.sendChannel(
         channel: 0,
         text: 'test',
@@ -457,7 +466,7 @@ void main() {
         session.sendDirect(keyPrefix: 'INVALID', text: 'test', verified: true),
         throwsArgumentError,
       );
-      expect(device.writes.length, 4);
+      expect(device.writes.length, 5);
       final result = await session.sendDirect(
         keyPrefix: 'aabbccddeeff',
         text: 'test',
@@ -497,10 +506,12 @@ void main() {
       22,
       0x1f,
       0x1f,
+      4,
       1,
       22,
       0x1f,
       0x1f,
+      4,
     ]);
   });
 
@@ -543,7 +554,7 @@ void main() {
       device.drop();
       await Future<void>.delayed(Duration.zero);
       expect(session.connected, false);
-      expect(device.writes.map((e) => e.first), [1, 22, 0x1f, 0x1f]);
+      expect(device.writes.map((e) => e.first), [1, 22, 0x1f, 0x1f, 4]);
     },
   );
 
@@ -580,7 +591,7 @@ void main() {
       device.incoming.add([0x83]);
       await Future<void>.delayed(Duration.zero);
       expect(session.waitingCount, 1);
-      expect(device.writes.map((f) => f.first), [1, 22, 0x1f, 0x1f]);
+      expect(device.writes.map((f) => f.first), [1, 22, 0x1f, 0x1f, 4]);
     },
   );
 

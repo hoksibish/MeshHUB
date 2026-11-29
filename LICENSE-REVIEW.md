@@ -7,3 +7,10 @@
 - `bluetooth_low_energy` 6.2.1 (MIT) is a research candidate only, **not** an app dependency. https://pub.dev/packages/bluetooth_low_energy/license
 
 Before an open-source release, audit the exact resolved `pubspec.lock`, native bundle licenses, attribution and copyleft obligations. The owner explicitly approved public repository visibility and this M0 push/PR, overriding the handoff's private-first preference; source remains unlicensed pending a separate owner decision.
+
+## Map preview dependencies and data — 2026-11-28
+
+- `flutter_map` 8.3.2: BSD-3-Clause; pure Flutter map renderer. `latlong2` 0.10.1: Apache-2.0. `http` 1.6.0: BSD-3-Clause. Preserve notices for their exact resolved transitive dependencies when packaging. `path_provider` and its platform implementations are brought in by the renderer's cache.
+- `sqlite3` Dart bindings 2.9.4: MIT; the Linux map reader uses the host's SQLite shared library (SQLite is public domain). No new SQLite binary is bundled. Other OS targets require a native dependency packaging review.
+- Basemap data/style licenses are separate from library/source licensing: OpenStreetMap data ODbL; OpenTopoMap cartography CC BY-SA 3.0 with OSM/SRTM attribution. Required attribution is visible in the app; provider terms and scaling/offline restrictions are recorded in `docs/MAPS.md`.
+- An offline file/custom tile endpoint does not grant a redistribution license. No third-party tiles or actual node coordinates are committed; tests use synthetic metadata and transparent fixture images. Public tile services are interactive defaults, not an approved bulk-download/distribution backend.

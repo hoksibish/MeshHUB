@@ -64,24 +64,6 @@ void main() {
     expect(tester.widget<Text>(heading).style?.color, expected);
   });
 
-  testWidgets('inbox labels sample data and separates protocols', (
-    tester,
-  ) async {
-    await tester.pumpWidget(const MeshHubApp());
-    expect(find.text('MeshHub'), findsOneWidget);
-    await openChannels(tester);
-    expect(find.text('MeshCore example'), findsNothing);
-    await tester.tap(find.text('Show simulated examples'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('SIMULATED'), findsWidgets);
-    expect(find.text('MeshCore example'), findsOneWidget);
-    expect(find.text('Meshtastic example'), findsOneWidget);
-
-    await tester.tap(find.text('MeshCore').last);
-    await tester.pumpAndSettle();
-    expect(find.text('MeshCore example'), findsOneWidget);
-    expect(find.text('Meshtastic example'), findsNothing);
-  });
   testWidgets(
     'four replacement themes use distinct scaffold and rail surfaces',
     (tester) async {
@@ -161,7 +143,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
   testWidgets(
-    'nodes screen shows verified-state placeholders without fake telemetry',
+    'nodes screen offers connection and refresh without fake telemetry',
     (tester) async {
       tester.view.physicalSize = const Size(1200, 900);
       tester.view.devicePixelRatio = 1;
@@ -177,14 +159,17 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Node inventory'), findsOneWidget);
       expect(
-        find.textContaining('No live node inventory source'),
+        find.textContaining('Connect a MeshCore companion'),
         findsOneWidget,
       );
-      expect(find.text('Verified node inventory'), findsOneWidget);
-      expect(
-        find.textContaining('empty inventory here does not mean'),
-        findsOneWidget,
+      expect(find.text('0 nodes · 0 repeaters'), findsOneWidget);
+      final refresh = tester.widget<FilledButton>(
+        find.ancestor(
+          of: find.text('Refresh nodes'),
+          matching: find.byType(FilledButton),
+        ),
       );
+      expect(refresh.onPressed, isNull);
       expect(tester.takeException(), isNull);
     },
   );

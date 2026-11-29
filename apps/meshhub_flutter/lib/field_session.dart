@@ -36,6 +36,7 @@ class MeshCoreFieldSession extends FieldSessionNotifier {
     FieldRetryScheduler? scheduleRetry,
     this.responseTimeout = const Duration(seconds: 8),
     this.receiveMessages = true,
+    this.contactsTimeout = const Duration(seconds: 60),
     this.allowPairing = false,
     this.messageHistory,
     DateTime Function()? clock,
@@ -49,6 +50,7 @@ class MeshCoreFieldSession extends FieldSessionNotifier {
   final FieldScan _scan;
   final Duration responseTimeout;
   final bool receiveMessages;
+  final Duration contactsTimeout;
 
   /// Only an interactive UI should opt in; read-only CLI probes stay paired-only.
   final bool allowPairing;
@@ -219,6 +221,23 @@ class MeshCoreFieldSession extends FieldSessionNotifier {
   MeshCoreBleCandidate? selected;
   MeshCoreDeviceInfo? deviceInfo;
   MeshCoreSelfIdentity? identity;
+  final Map<String, MeshCoreContact> _storedContacts = {};
+  final Map<String, MeshCoreContact> _advertisedContacts = {};
+  final Map<String, DateTime> _contactHeardAt = {};
+  final Set<String> _contactsDeletedDuringRead = {};
+  final Set<String> _contactsAdvertisedDuringRead = {};
+  List<MeshCoreContact> get contacts =>
+      List.unmodifiable({..._storedContacts, ..._advertisedContacts}.values);
+  DateTime? contactHeardAt(String key) => _contactHeardAt[key];
+  bool contactIsStored(String key) => _storedContacts.containsKey(key);
+  bool contactsLoading = false;
+  bool contactsLoaded = false;
+  bool _contactsNeedsReconnect = false;
+  bool get canRefreshContacts =>
+      connected && !contactsLoading && !_contactsNeedsReconnect;
+  String? contactsError;
+  String? contactsNotice;
+  Timer? _contactsRefreshTimer;
   List<MeshCoreChannel> _channels = const [];
   List<MeshCoreChannel> get channels => _channels;
   bool channelsLoading = false;
@@ -344,6 +363,7 @@ class MeshCoreFieldSession extends FieldSessionNotifier {
       status = 'Companion ready';
       notifyListeners();
       await refreshChannels();
+      await refreshContacts();
       if (_waiting && receiveMessages) unawaited(_drain(epoch));
     } catch (e) {
       if (epoch != _epoch) return;
@@ -377,8 +397,9 @@ class MeshCoreFieldSession extends FieldSessionNotifier {
   Future<List<int>> _exchange(
     MeshCoreBleTransport transport,
     List<int> command,
-    bool Function(List<int>) matches,
-  ) async {
+    bool Function(List<int>) matches, {
+    Duration? timeout,
+  }) async {
     final epoch = _epoch;
     final previous = _exchangeTail;
     final release = Completer<void>();
@@ -388,7 +409,13 @@ class MeshCoreFieldSession extends FieldSessionNotifier {
       if (epoch != _epoch || _transport != transport || !transport.ready) {
         throw StateError('Session changed before command');
       }
-      return await _performExchange(transport, command, matches, epoch);
+      return await _performExchange(
+        transport,
+        command,
+        matches,
+        epoch,
+        timeout,
+      );
     } finally {
       release.complete();
     }
@@ -399,6 +426,7 @@ class MeshCoreFieldSession extends FieldSessionNotifier {
     List<int> command,
     bool Function(List<int>) matches,
     int epoch,
+    Duration? responseLimit,
   ) async {
     final pending = Completer<List<int>?>();
     _pendingExchange = pending;
@@ -415,7 +443,7 @@ class MeshCoreFieldSession extends FieldSessionNotifier {
         if (!pending.isCompleted) pending.complete(null);
       },
     );
-    final timeout = Timer(responseTimeout, () {
+    final timeout = Timer(responseLimit ?? responseTimeout, () {
       if (!pending.isCompleted) pending.complete(null);
     });
     try {
@@ -441,7 +469,168 @@ class MeshCoreFieldSession extends FieldSessionNotifier {
     if (pending != null && !pending.isCompleted) pending.complete(null);
   }
 
+  void _clearContacts() {
+    _contactsRefreshTimer?.cancel();
+    _contactsRefreshTimer = null;
+    _storedContacts.clear();
+    _advertisedContacts.clear();
+    _contactHeardAt.clear();
+    _contactsDeletedDuringRead.clear();
+    _contactsAdvertisedDuringRead.clear();
+    contactsLoading = contactsLoaded = _contactsNeedsReconnect = false;
+    contactsError = contactsNotice = null;
+  }
+
+  /// Serialize the entire start/records/end stream with all other commands.
+  /// Never expose a partially received snapshot or treat cached nodes as online.
+  Future<void> refreshContacts() async {
+    if (!connected || contactsLoading || _contactsNeedsReconnect) return;
+    final epoch = _epoch;
+    final found = <String, MeshCoreContact>{};
+    final maxCount = deviceInfo?.maxContacts ?? 0;
+    final limit = maxCount > 0 ? maxCount : 4096;
+    int? count;
+    var invalid = false;
+    var ended = false;
+    var records = 0;
+    contactsLoading = true;
+    _contactsDeletedDuringRead.clear();
+    _contactsAdvertisedDuringRead.clear();
+    contactsError = null;
+    notifyListeners();
+    try {
+      final reply = await _exchange(
+        _transport!,
+        MeshCoreCompanionCodec.getContacts(),
+        (frame) {
+          if (frame.first == 1) return true;
+          if (frame.first == 2) {
+            if (count != null ||
+                frame.length != 5 ||
+                frame.any((b) => b < 0 || b > 255)) {
+              invalid = true;
+            } else {
+              count =
+                  frame[1] | frame[2] << 8 | frame[3] << 16 | frame[4] << 24;
+              if (count! > limit) invalid = true;
+            }
+          } else if (frame.first == 3) {
+            records++;
+            if (count == null || records > limit) invalid = true;
+            if (!invalid) {
+              try {
+                final contact = MeshCoreCompanionCodec.parseContact(frame);
+                if (found.containsKey(contact.publicKey)) invalid = true;
+                found[contact.publicKey] = contact;
+              } on FormatException {
+                invalid = true;
+              }
+            }
+          } else if (frame.first == 4) {
+            ended = true;
+            if (frame.length != 5 || frame.any((b) => b < 0 || b > 255)) {
+              invalid = true;
+            }
+            return true;
+          }
+          return false;
+        },
+        timeout: contactsTimeout,
+      );
+      if (epoch != _epoch || !connected) return;
+      if (!ended ||
+          invalid ||
+          count == null ||
+          count != found.length ||
+          reply.first != 4) {
+        throw const FormatException('Incomplete contact list');
+      }
+      found.removeWhere((key, _) => _contactsDeletedDuringRead.contains(key));
+      _storedContacts
+        ..clear()
+        ..addAll(found);
+      // Live advertisements received during a read are more recent than the snapshot.
+      _advertisedContacts.removeWhere(
+        (key, value) =>
+            found.containsKey(key) &&
+            !_contactsAdvertisedDuringRead.contains(key),
+      );
+      contactsLoaded = true;
+    } catch (_) {
+      if (epoch == _epoch) {
+        // An unfinished iterator has no request ID: reconnect before another
+        // contact read so late records cannot satisfy a later request.
+        _contactsNeedsReconnect = !ended;
+        contactsError = _contactsNeedsReconnect
+            ? 'Node list unavailable. Reconnect the radio before refreshing nodes.'
+            : 'Node list incomplete. Refresh to retry; previous entries may be stale.';
+      }
+    } finally {
+      if (epoch == _epoch) {
+        contactsLoading = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  void _onContactPush(List<int> frame) {
+    try {
+      if (frame.first == 0x8a) {
+        final contact = MeshCoreCompanionCodec.parseContact(frame);
+        _contactsDeletedDuringRead.remove(contact.publicKey);
+        if (_advertisedContacts.length + _storedContacts.length < 4096 ||
+            _advertisedContacts.containsKey(contact.publicKey) ||
+            _storedContacts.containsKey(contact.publicKey)) {
+          if (contactsLoading) {
+            _contactsAdvertisedDuringRead.add(contact.publicKey);
+          }
+          _advertisedContacts[contact.publicKey] = contact;
+          _contactHeardAt[contact.publicKey] = _clock();
+        }
+      } else if (frame.first == 0x90) {
+        if (frame.length != 1) {
+          throw const FormatException('Bad contacts full push');
+        }
+        contactsNotice =
+            'The radio contact store is full. Some nodes may be missing.';
+      } else {
+        if (frame.length != 33 || frame.any((b) => b < 0 || b > 255)) {
+          throw const FormatException('Malformed contact push');
+        }
+        final key = frame
+            .skip(1)
+            .map((b) => b.toRadixString(16).padLeft(2, '0'))
+            .join();
+        if (frame.first == 0x8f) {
+          if (contactsLoading && _contactsDeletedDuringRead.length < 4096) {
+            _contactsDeletedDuringRead.add(key);
+          }
+          _storedContacts.remove(key);
+          _advertisedContacts.remove(key);
+          _contactHeardAt.remove(key);
+        } else {
+          if (_contactHeardAt.length < 4096 ||
+              _contactHeardAt.containsKey(key)) {
+            _contactHeardAt[key] = _clock();
+          }
+          // Key-only updates need a local contact read for name/type changes.
+          _contactsRefreshTimer ??= Timer(
+            const Duration(milliseconds: 750),
+            () {
+              _contactsRefreshTimer = null;
+              if (connected) unawaited(refreshContacts());
+            },
+          );
+        }
+      }
+      notifyListeners();
+    } on FormatException {
+      rejectedFrames++;
+    }
+  }
+
   void _clearChannels() {
+    _clearContacts();
     _channelFingerprints.clear();
     _channels = const [];
     channelsLoading = false;
@@ -516,6 +705,10 @@ class MeshCoreFieldSession extends FieldSessionNotifier {
 
   void _onFrame(List<int> frame, int epoch) {
     if (epoch != _epoch || frame.isEmpty) return;
+    if (connected && const [0x80, 0x8a, 0x8f, 0x90].contains(frame.first)) {
+      _onContactPush(frame);
+      return;
+    }
     if (frame.first == 0x83) {
       waitingCount++;
       _waiting = true;

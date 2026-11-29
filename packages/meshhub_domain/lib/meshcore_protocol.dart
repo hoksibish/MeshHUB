@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'meshhub_domain.dart';
 
@@ -14,6 +15,31 @@ abstract final class MeshCoreCompanionCodec {
   }
 
   static List<int> deviceQuery() => [22, 3];
+
+  /// Read the local radio's stored contacts; this does not transmit over RF.
+  static List<int> getContacts() => [4];
+
+  static MeshCoreContact parseContact(List<int> frame) {
+    if (frame.length != 148 ||
+        (frame[0] != 3 && frame[0] != 0x8a) ||
+        frame.any((b) => b < 0 || b > 255)) {
+      throw const FormatException('Malformed MeshCore contact');
+    }
+    final key = frame.sublist(1, 33);
+    if (key.every((b) => b == 0)) {
+      throw const FormatException('Empty contact identity');
+    }
+    final bytes = frame.sublist(100, 132);
+    final end = bytes.indexOf(0);
+    return MeshCoreContact(
+      publicKey: key.map((b) => b.toRadixString(16).padLeft(2, '0')).join(),
+      name: utf8.decode(end < 0 ? bytes : bytes.sublist(0, end)),
+      advertisedType: frame[33],
+      advertisedAtSeconds:
+          frame[132] | frame[133] << 8 | frame[134] << 16 | frame[135] << 24,
+      position: MeshCorePosition.fromFrame(frame, 136),
+    );
+  }
 
   static List<int> getChannel(int index) {
     RangeError.checkValueInInterval(index, 0, 255, 'index');
@@ -335,4 +361,55 @@ class MeshCoreDeviceInfo {
   String toString() =>
       'MeshCoreDeviceInfo($firmwareCode, $maxContacts, '
       '$maxChannels, $build, $model, $version)';
+}
+
+/// Public contact metadata retained in memory only; path bytes discarded.
+final class MeshCoreContact {
+  const MeshCoreContact({
+    required this.publicKey,
+    required this.name,
+    required this.advertisedType,
+    required this.advertisedAtSeconds,
+    this.position,
+  });
+  final String publicKey;
+  final String name;
+  final int advertisedType;
+
+  /// Timestamp supplied by the remote node's clock, not a local last-heard time.
+  final int advertisedAtSeconds;
+  final MeshCorePosition? position;
+  bool get isRepeater => advertisedType == 2;
+  String get role => switch (advertisedType) {
+    1 => 'Companion',
+    2 => 'Repeater',
+    3 => 'Room server',
+    4 => 'Sensor',
+    _ => 'Unknown type ($advertisedType)',
+  };
+  @override
+  String toString() => 'MeshCoreContact([redacted], $advertisedType)';
+}
+
+/// Unverified radio-reported WGS84 position, never host/device GPS inference.
+/// The companion contact format cannot distinguish an unset (0, 0) from a
+/// genuine position there, so that ambiguous pair is deliberately omitted.
+final class MeshCorePosition {
+  const MeshCorePosition._(this.latitude, this.longitude);
+  final double latitude;
+  final double longitude;
+  bool get canProject => latitude.abs() <= 85.0511287798066;
+
+  static MeshCorePosition? fromFrame(List<int> frame, int offset) {
+    final data = ByteData.sublistView(Uint8List.fromList(frame));
+    final lat = data.getInt32(offset, Endian.little) / 1000000.0;
+    final lon = data.getInt32(offset + 4, Endian.little) / 1000000.0;
+    if (lat.abs() > 90 || lon.abs() > 180 || (lat == 0 && lon == 0)) {
+      return null;
+    }
+    return MeshCorePosition._(lat, lon);
+  }
+
+  @override
+  String toString() => 'MeshCorePosition([redacted])';
 }
