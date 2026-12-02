@@ -149,3 +149,45 @@ No real radio message was sent or received. No device settings, keys, channels o
 - Revalidated both packages: Dart formatting unchanged, Flutter analysis clean, **163 app tests** and **33 domain tests** passed; `flutter build linux --release --no-pub` passed. `git diff --check` clean. No radio transmission, pairing or configuration operation performed.
 - Formatting required SDK-cache write access outside the read-only command sandbox. The sandboxed startup Bluetooth inventory could not access D-Bus and aborted; no hardware capability or RF result is inferred from that environment check. Hardware testing was not needed for source synchronization.
 - Known gaps remain documented: MeshCore peer-delivery regression and hardware acceptance, Meshtastic messaging, terrain/RF modeling and wider platform validation.
+
+
+## 2026-12-01 — Mesh Glass, radio dashboard and richer node workspace
+
+- Owner authorized this UI increment while retaining all four existing themes.
+  Branch: `feature/mesh-glass-dashboard`. Mesh Glass adds original procedural
+  contours, gradient/solid choices, translucent cards and an opaque-panel option.
+  Firesky remains default and appearance choices remain session-only.
+- Dashboard reads existing MeshCore/Meshtastic state; navigation adds no RF
+  command, polling or map-tile request. It exposes available RF settings,
+  contact/position counts, message counters, local advertisement observation,
+  reconnect/uncertain-send and history state. Battery remains unavailable.
+- Node pages group full identity, role, distinct local/remote timestamps,
+  contact/advertisement provenance, reported position and navigation. Wide
+  windows use independent list/detail scrolling; phones expand inline. Filter,
+  removal and disconnect cannot leave selected stale details visible.
+- Added six tests spanning 1440×960, 1200×900, 900×600 and 390×844, no added
+  commands, live advertisement updates, disconnect clearing, contrast and
+  appearance controls. Existing all-theme tests now cover five palettes.
+- Validation (from `apps/meshhub_flutter` unless stated):
+  - `dart format --output=none --set-exit-if-changed lib/main.dart lib/mesh_theme.dart lib/mesh_glass.dart lib/radio_dashboard.dart lib/meshcore_nodes_view.dart test/glass_dashboard_test.dart test/theme_preview_test.dart` — 7 files unchanged.
+  - `flutter analyze --no-pub` — no issues.
+  - `flutter test --no-pub --reporter expanded` — **169 app tests passed**.
+  - From `packages/meshhub_domain`, `flutter test --no-pub --reporter expanded` — **33 domain tests passed**.
+  - `MESHHUB_GLASS_PREVIEWS=/tmp/meshhub-glass-previews flutter test --no-pub test/glass_dashboard_test.dart --reporter expanded` — 6 passed, synthetic dashboard/node exports visually inspected.
+  - `flutter build linux --release --no-pub` — successful Linux release.
+  - From repository root, `./run-field-test.sh --check` — rebuilt executable found.
+  - `git diff --check` — clean.
+- Environment: Flutter 3.50.1 / Dart 3.14.0, Linux 7.2.15-4-omarchy. Initial
+  sandboxed Flutter startup could not write SDK cache; checks ran with approved
+  SDK-cache access. System Bluetooth D-Bus inspection was sandbox-blocked; no
+  USB serial device paths were returned. No discovery, pairing, transmission,
+  configuration write or flash was attempted.
+- Initial responsive tests exposed a PageStorage bool/scroll-offset collision
+  inside expanded mobile details; shared storage identifiers were removed.
+  The first new fixture also stalled on fake-zone futures; moving fixture
+  construction into the real async zone fixed it. Two initial stalled runs
+  were stopped; final targeted and full suites passed.
+- Physical-radio and other-platform acceptance remains pending. No claim of
+  resolving the prior RF delivery issue or completing M1/M6. Personal-photo
+  backgrounds and adjustable blur are deferred. See
+  `docs/MESH-GLASS-DASHBOARD.md` for the manual checklist and limitations.

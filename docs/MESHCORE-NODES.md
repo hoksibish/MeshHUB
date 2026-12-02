@@ -33,3 +33,14 @@ Manual acceptance with the owner's equipment:
 5. Disconnect/reconnect. Confirm previous node entries disappear until the selected radio reports them again, including when selecting a different radio. Check empty-list and failed-read guidance.
 
 Physical comparison and real repeater advertisement observation remain pending owner acceptance. M1 RF send/receive acceptance remains separate and unresolved.
+
+
+## Rich node workspace — 2026-12-01
+
+The same inventory now supports a selectable desktop list/detail layout and
+expanded phone cards. Role, public key, contact/advertisement source, distinct
+local/remote times and reported coordinates are grouped into a detail page.
+Battery and signal remain unavailable. View on map and Radio details use existing
+navigation; opening details issues no additional command. Selection resolves
+against the current filtered list and disappears when the contact is removed or
+the radio disconnects. See [Mesh Glass and dashboard](MESH-GLASS-DASHBOARD.md).
