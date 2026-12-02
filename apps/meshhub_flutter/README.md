@@ -86,7 +86,11 @@ Offline operation requires the firmware image and relevant local tools to have b
 
 ### Appearance
 
-The palette menu and Settings → Appearance now offer **Firesky, Cyberpunk, Retro 82 and Bliss**. These replace Light, Dark and Tactical. Firesky is the launch default; theme selection remains session-only. See `../../docs/THEMES.md` for the requested Omarchy references, design treatments and responsive/contrast verification.
+The palette menu and Settings → Appearance now offer **Mesh Glass, Firesky, Cyberpunk, Retro 82 and Bliss**. These replace Light, Dark and Tactical. Firesky is the launch default; theme selection remains session-only. See `../../docs/THEMES.md` for the requested Omarchy references, design treatments and responsive/contrast verification.
+
+### Radio dashboard and node workspace
+
+Open Dashboard in the desktop sidebar, the dashboard toolbar icon, or More/Settings → Radio dashboard. Existing session evidence supplies connection, RF settings, contact counts, message counters and history status. Battery remains unavailable. Wide windows show node list/details side by side; phones use inline expansion. Mesh Glass adds original Contours/Aurora/Solid backgrounds and an Opaque panels switch in Appearance. See `../../docs/MESH-GLASS-DASHBOARD.md` for evidence limits and the manual checklist.
 
 ### MeshCore Bluetooth pairing inside MeshHub
 

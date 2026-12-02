@@ -31,3 +31,15 @@
 ## 2026-11-28 — Incremental worldwide raster map preview
 
 Owner explicitly requested the Map section and a topo option, with deployment anywhere in mind. Implement a renderer/provider boundary using pure Flutter raster tiles, OpenStreetMap and OpenTopoMap interactive defaults, runtime custom XYZ sources, and read-only licensed raster MBTiles for offline operation. No account, paid service, public-server region downloader or background map fetch is introduced. Contact coordinates are now retained in the selected connection's memory and labeled as unverified reports. Online tiles require explicit activation because requests reveal viewed areas. Provider terms require an operated/contracted backend before broad rollout. This requested map slice does not complete M6 terrain/RF modeling or advance/approve M1 hardware acceptance.
+
+
+## 2026-12-01 — Owner-requested Mesh Glass and dashboard increment
+
+The owner authorized the first recommended UI build: add Mesh Glass while keeping
+all existing themes, add a radio dashboard, enrich node details and use desktop
+space for list/detail presentation. Keep this as a presentation increment over
+existing session evidence, not an expansion of radio commands or a claim of M1/M6
+acceptance. Messages remains the landing screen and Firesky the launch default.
+Use original procedural artwork; appearance choices remain session-only. Do not
+fabricate battery/signal/route/GPS data. Retain protocol and encryption boundaries.
+Personal photos, adjustable blur, new telemetry and RF probes are deferred.

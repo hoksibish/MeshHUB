@@ -15,6 +15,8 @@ import 'meshtastic_connection_panel.dart';
 import 'meshtastic_session.dart';
 import 'mesh_theme.dart';
 import 'modern_shell.dart';
+import 'mesh_glass.dart';
+import 'radio_dashboard.dart';
 import 'encrypted_message_repository.dart';
 import 'message_history_screen.dart';
 
@@ -34,6 +36,10 @@ class MeshHubApp extends StatefulWidget {
 
 class _MeshHubAppState extends State<MeshHubApp> {
   MeshHubTheme theme = MeshHubTheme.firesky;
+  GlassBackground glassBackground = GlassBackground.contours;
+  bool opaqueGlassPanels = false;
+  ThemeData get _appTheme =>
+      _palette.buildTheme(opaquePanels: opaqueGlassPanels);
   MeshPalette get _palette => theme.palette;
   Color get _panelBackground => _palette.panel;
   Color get _accent => _palette.primary;
@@ -137,13 +143,13 @@ class _MeshHubAppState extends State<MeshHubApp> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = _palette.buildTheme().colorScheme;
+    final scheme = _appTheme.colorScheme;
     final themedScheme = scheme;
     final panel = _panelBackground;
     return MaterialApp(
       title: 'MeshHub',
       debugShowCheckedModeBanner: false,
-      theme: _palette.buildTheme(),
+      theme: _appTheme,
       home: Scaffold(
         appBar: AppBar(
           toolbarHeight: 76,
@@ -223,6 +229,11 @@ class _MeshHubAppState extends State<MeshHubApp> {
             ],
           ),
           actions: [
+            IconButton(
+              tooltip: 'Radio dashboard',
+              icon: const Icon(Icons.dashboard_outlined),
+              onPressed: () => setState(() => destination = 6),
+            ),
             if (widget.history != null)
               Builder(
                 builder: (context) => IconButton(
@@ -300,96 +311,105 @@ class _MeshHubAppState extends State<MeshHubApp> {
             ),
           ],
         ),
-        body: LayoutBuilder(
-          builder: (context, constraints) => Row(
-            children: [
-              if (constraints.maxWidth >= 760)
-                Container(
-                  margin: const EdgeInsets.fromLTRB(16, 0, 8, 16),
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  decoration: BoxDecoration(
-                    color: panel,
-                    borderRadius: BorderRadius.circular(28),
-                    border: Border.all(
-                      color: scheme.outlineVariant.withValues(alpha: 0.35),
+        body: _appearanceBackdrop(
+          LayoutBuilder(
+            builder: (context, constraints) => Row(
+              children: [
+                if (constraints.maxWidth >= 760)
+                  Container(
+                    margin: const EdgeInsets.fromLTRB(16, 0, 8, 16),
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    decoration: BoxDecoration(
+                      color: panel,
+                      borderRadius: BorderRadius.circular(28),
+                      border: Border.all(
+                        color: scheme.outlineVariant.withValues(alpha: 0.35),
+                      ),
                     ),
-                  ),
-                  child: SingleChildScrollView(
-                    child: SizedBox(
-                      height: constraints.maxHeight > 552
-                          ? constraints.maxHeight - 32
-                          : 520,
-                      child: NavigationRail(
-                        minWidth: 84,
-                        minExtendedWidth: 204,
-                        backgroundColor: Colors.transparent,
-                        leading: Padding(
-                          padding: const EdgeInsets.only(bottom: 24, top: 8),
-                          child: Text(
-                            constraints.maxWidth >= 1040 ? 'WORKSPACE' : 'MESH',
-                            style: TextStyle(
-                              color: scheme.onSurfaceVariant,
-                              fontSize: 10,
-                              letterSpacing: 2,
-                              fontWeight: FontWeight.w700,
+                    child: SingleChildScrollView(
+                      child: SizedBox(
+                        height: constraints.maxHeight > 632
+                            ? constraints.maxHeight - 32
+                            : 600,
+                        child: NavigationRail(
+                          minWidth: 84,
+                          minExtendedWidth: 204,
+                          backgroundColor: Colors.transparent,
+                          leading: Padding(
+                            padding: const EdgeInsets.only(bottom: 24, top: 8),
+                            child: Text(
+                              constraints.maxWidth >= 1040
+                                  ? 'WORKSPACE'
+                                  : 'MESH',
+                              style: TextStyle(
+                                color: scheme.onSurfaceVariant,
+                                fontSize: 10,
+                                letterSpacing: 2,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
+                          selectedIndex: destination,
+                          extended: constraints.maxWidth >= 1040,
+                          labelType: constraints.maxWidth >= 1040
+                              ? NavigationRailLabelType.none
+                              : NavigationRailLabelType.all,
+                          onDestinationSelected: (index) =>
+                              setState(() => destination = index),
+                          destinations: const [
+                            NavigationRailDestination(
+                              icon: Icon(Icons.chat_bubble_outline),
+                              selectedIcon: Icon(Icons.chat_bubble),
+                              label: Text('Messages'),
+                            ),
+                            NavigationRailDestination(
+                              icon: Icon(Icons.tag_outlined),
+                              selectedIcon: Icon(Icons.tag),
+                              label: Text('Channels'),
+                            ),
+                            NavigationRailDestination(
+                              icon: Icon(Icons.hub_outlined),
+                              selectedIcon: Icon(Icons.hub),
+                              label: Text('Nodes'),
+                            ),
+                            NavigationRailDestination(
+                              icon: Icon(Icons.map_outlined),
+                              selectedIcon: Icon(Icons.map),
+                              label: Text('Map'),
+                            ),
+                            NavigationRailDestination(
+                              icon: Icon(Icons.router_outlined),
+                              selectedIcon: Icon(Icons.router),
+                              label: Text('Radios'),
+                            ),
+                            NavigationRailDestination(
+                              icon: Icon(Icons.settings_outlined),
+                              selectedIcon: Icon(Icons.settings),
+                              label: Text('Settings'),
+                            ),
+                            NavigationRailDestination(
+                              icon: Icon(Icons.dashboard_outlined),
+                              selectedIcon: Icon(Icons.dashboard),
+                              label: Text('Dashboard'),
+                            ),
+                          ],
                         ),
-                        selectedIndex: destination,
-                        extended: constraints.maxWidth >= 1040,
-                        labelType: constraints.maxWidth >= 1040
-                            ? NavigationRailLabelType.none
-                            : NavigationRailLabelType.all,
-                        onDestinationSelected: (index) =>
-                            setState(() => destination = index),
-                        destinations: const [
-                          NavigationRailDestination(
-                            icon: Icon(Icons.chat_bubble_outline),
-                            selectedIcon: Icon(Icons.chat_bubble),
-                            label: Text('Messages'),
-                          ),
-                          NavigationRailDestination(
-                            icon: Icon(Icons.tag_outlined),
-                            selectedIcon: Icon(Icons.tag),
-                            label: Text('Channels'),
-                          ),
-                          NavigationRailDestination(
-                            icon: Icon(Icons.hub_outlined),
-                            selectedIcon: Icon(Icons.hub),
-                            label: Text('Nodes'),
-                          ),
-                          NavigationRailDestination(
-                            icon: Icon(Icons.map_outlined),
-                            selectedIcon: Icon(Icons.map),
-                            label: Text('Map'),
-                          ),
-                          NavigationRailDestination(
-                            icon: Icon(Icons.router_outlined),
-                            selectedIcon: Icon(Icons.router),
-                            label: Text('Radios'),
-                          ),
-                          NavigationRailDestination(
-                            icon: Icon(Icons.settings_outlined),
-                            selectedIcon: Icon(Icons.settings),
-                            label: Text('Settings'),
-                          ),
-                        ],
                       ),
                     ),
                   ),
-                ),
-              Expanded(
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    0,
-                    0,
-                    constraints.maxWidth >= 760 ? 16 : 0,
-                    0,
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      0,
+                      0,
+                      constraints.maxWidth >= 760 ? 16 : 0,
+                      0,
+                    ),
+                    child: _workspace(context),
                   ),
-                  child: _workspace(context),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
         bottomNavigationBar: MediaQuery.sizeOf(context).width < 760
@@ -401,7 +421,7 @@ class _MeshHubAppState extends State<MeshHubApp> {
                     height: 68,
                     selectedIndex: destination == 4
                         ? 4
-                        : destination == 5
+                        : destination >= 5
                         ? 4
                         : destination,
                     onDestinationSelected: (index) => setState(() {
@@ -442,6 +462,10 @@ class _MeshHubAppState extends State<MeshHubApp> {
     );
   }
 
+  Widget _appearanceBackdrop(Widget child) => theme == MeshHubTheme.meshGlass
+      ? MeshGlassBackdrop(background: glassBackground, child: child)
+      : child;
+
   Widget _workspace(BuildContext context) {
     final content = switch (destination) {
       0 => _messagesHome(context),
@@ -449,6 +473,14 @@ class _MeshHubAppState extends State<MeshHubApp> {
       2 => _nodesView(context),
       3 => _mapView(context),
       4 => _radios(context),
+      6 => RadioDashboard(
+        session: field,
+        meshtastic: meshtastic,
+        onRadios: () => setState(() => destination = 4),
+        onNodes: () => setState(() => destination = 2),
+        onMap: () => setState(() => destination = 3),
+        onChannels: () => setState(() => destination = 1),
+      ),
       _ => _settingsView(context),
     };
     return Align(
@@ -754,6 +786,18 @@ class _MeshHubAppState extends State<MeshHubApp> {
         Icons.settings_outlined,
       ),
       const SizedBox(height: 14),
+      Card(
+        child: ListTile(
+          leading: const Icon(Icons.dashboard_outlined),
+          title: const Text('Radio dashboard'),
+          subtitle: const Text(
+            'Connections, radio settings and session evidence',
+          ),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => setState(() => destination = 6),
+        ),
+      ),
+      const SizedBox(height: 12),
       _sectionPanel(
         context,
         title: 'Appearance',
@@ -774,6 +818,36 @@ class _MeshHubAppState extends State<MeshHubApp> {
                 selected: choice == theme,
                 onTap: () => setState(() => theme = choice),
               ),
+            if (theme == MeshHubTheme.meshGlass) ...[
+              const Divider(),
+              const ListTile(
+                title: Text('Mesh Glass background'),
+                subtitle: Text(
+                  'Original artwork · appearance choices last for this app session',
+                ),
+              ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final background in GlassBackground.values)
+                    ChoiceChip(
+                      label: Text(background.label),
+                      selected: glassBackground == background,
+                      onSelected: (_) =>
+                          setState(() => glassBackground = background),
+                    ),
+                ],
+              ),
+              SwitchListTile(
+                title: const Text('Opaque panels'),
+                subtitle: const Text(
+                  'Increase panel contrast and reduce transparency',
+                ),
+                value: opaqueGlassPanels,
+                onChanged: (value) => setState(() => opaqueGlassPanels = value),
+              ),
+            ],
           ],
         ),
       ),

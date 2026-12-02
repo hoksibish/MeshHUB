@@ -4,7 +4,8 @@ enum MeshHubTheme {
   firesky('Firesky'),
   cyberpunk('Cyberpunk'),
   retro82('Retro 82'),
-  bliss('Bliss');
+  bliss('Bliss'),
+  meshGlass('Mesh Glass');
 
   const MeshHubTheme(this.label);
   final String label;
@@ -45,6 +46,18 @@ enum MeshHubTheme {
       radius: 20,
       mono: true,
     ),
+    meshGlass => const MeshPalette(
+      background: Color(0xff09191d),
+      panel: Color(0xff173138),
+      primary: Color(0xff7de0ce),
+      secondary: Color(0xffffc17d),
+      text: Color(0xffeff9f6),
+      muted: Color(0xffb4cdcb),
+      border: Color(0xff42656b),
+      input: Color(0xff10272d),
+      radius: 24,
+      glass: true,
+    ),
     bliss => const MeshPalette(
       background: Color(0xffe4e6e1),
       panel: Color(0xfff5f6f2),
@@ -74,13 +87,14 @@ class MeshPalette {
     this.brightness = Brightness.dark,
     this.mono = false,
     this.bevel = false,
+    this.glass = false,
   });
   final Color background, panel, primary, secondary, text, muted, border, input;
   final double radius;
   final Brightness brightness;
-  final bool mono, bevel;
+  final bool mono, bevel, glass;
 
-  ThemeData buildTheme() {
+  ThemeData buildTheme({bool opaquePanels = false}) {
     final onAccent = brightness == Brightness.light ? Colors.white : background;
     final scheme =
         ColorScheme.fromSeed(
@@ -159,7 +173,7 @@ class MeshPalette {
         ),
       ),
       cardTheme: CardThemeData(
-        color: panel,
+        color: glass && !opaquePanels ? panel.withValues(alpha: 0.88) : panel,
         elevation: 0,
         margin: const EdgeInsets.symmetric(vertical: 4),
         shape: shape.copyWith(
