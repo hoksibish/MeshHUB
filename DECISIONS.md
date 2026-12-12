@@ -43,3 +43,36 @@ acceptance. Messages remains the landing screen and Firesky the launch default.
 Use original procedural artwork; appearance choices remain session-only. Do not
 fabricate battery/signal/route/GPS data. Retain protocol and encryption boundaries.
 Personal photos, adjustable blur, new telemetry and RF probes are deferred.
+
+## 2026-12-02 — Owner-requested repeater management preview
+
+The owner requested provisions to work on a repeater through the app. Implement
+remote MeshCore repeater login, settings queries and explicitly reviewed CLI
+commands through the existing companion session. Keep direct serial access,
+Meshtastic administration, backup/rollback and firmware work separate. Require
+stored repeater identity, unambiguous key prefix and remote administrator proof;
+never infer reachability or successful application from local acceptance. Route
+administrative frames outside chat/history and do not persist credentials. Use
+existing command serialization, correlate CLI reply prefixes, stop on uncertain
+outcomes and retain all hardware acceptance gates. See docs/REPEATER-MANAGEMENT.md.
+
+## 2026-12-02 — Owner-requested Wi-Fi laptop links
+
+The owner requested Wi-Fi as an alternative laptop-to-MeshCore connection and
+asked whether Meshtastic supports it. Both expose TCP on compatible hardware and
+firmware. Add explicit manual host/port connections for both, retaining protocol
+and encryption boundaries. MeshCore uses a small transport interface shared by
+BLE/TCP; Meshtastic reuses its configuration-read-only link contract. This is an
+additive interface change, not an overhaul of adapters or a claim of Meshtastic
+messaging support. Preserve existing reconnect/no-replay behavior. Do not enable
+Wi-Fi, change credentials, scan LANs, flash nodes or silently switch transports.
+Expose TCP's trusted-LAN boundary and firmware requirements. Physical acceptance
+remains pending; see docs/WIFI-CONNECTIONS.md.
+
+
+## 2026-12-02 — Compact default presentation
+
+Owner requested smaller UI sections. Tighten padding/artwork/large headings and
+use desktop space at the existing 1000×700 launch size. Keep body typography,
+platform text scaling and all themes; do not scale the whole app or alter the
+window default. Existing session and radio behavior remains unchanged.

@@ -9,7 +9,7 @@ acceptance.
 Run `./run-field-test.sh` after closing the previous app instance. Messages
 remains the landing screen. Select **Theme → Mesh Glass** or **Settings →
 Appearance → Mesh Glass**. Firesky remains the launch default; Firesky,
-Cyberpunk, Retro 82 and Bliss remain available.
+Ember Camo, Retro 82 and Bliss remain available.
 
 Mesh Glass uses original procedural contour lines, a dark teal gradient,
 translucent cards and teal/amber accents. Settings offers Contours, Aurora and
@@ -38,7 +38,7 @@ to the existing Radios, Channels, Nodes and Map screens.
 - Meshtastic connection/readback state is shown separately, with its existing
   live-messaging limitation. No identities or messages are bridged.
 
-At workspace widths of at least 1000 px the dashboard places readings beside
+At workspace widths of at least 840 px the dashboard places readings beside
 session evidence. Nodes uses a selectable list beside independently scrollable
 details at widths of at least 820 px. These are content widths, excluding desktop
 navigation. Narrow screens use inline node expansion and stacked dashboard
@@ -86,3 +86,19 @@ Manual acceptance:
 
 Physical-radio acceptance and other operating systems remain unverified by this
 UI change. No scan, pair, send, configuration write or flash was performed.
+
+
+## Compact default layout — 2026-12-02
+
+The owner requested smaller UI sections at the default 1000×700 Linux window
+size. Reduced the welcome banner, section/card padding, large readouts, empty
+state artwork, corner radii, toolbar height and desktop navigation width. Body
+text and platform text scaling remain intact. Dashboard readings sit beside
+session evidence at content widths of at least 840 px, so the six readings and
+shortcuts fit the default desktop viewport. The node list is now 340 px wide.
+All five themes remain available. Existing responsive tests now include the
+actual default window size as well as larger desktop and phone layouts.
+
+Manual review: restart the app at 1000×700, inspect Messages, Dashboard and Nodes,
+then switch themes and resize to phone width. Existing Wi-Fi/repeater changes
+in the working tree were preserved; this adjustment changes presentation only.

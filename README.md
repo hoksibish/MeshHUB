@@ -8,7 +8,7 @@ Development repository for a unified **Meshtastic + MeshCore** messaging, radio 
 - Multiple connected radios per network with smart Bluetooth/Wi-Fi reconnection, preferred sending radios and manual override.
 - Advanced radio configuration, encrypted backups, guided onboarding, node diagnostics.
 - Offline maps with terrain-aware coverage estimation and repeater planning.
-- Five themes: Mesh Glass plus Omarchy-inspired Firesky, Cyberpunk, Retro 82 and Bliss. See [theme references and behavior](docs/THEMES.md).
+- Five themes: Mesh Glass, Ember Camo, and Omarchy-inspired Firesky, Retro 82 and Bliss. See [theme references and behavior](docs/THEMES.md).
 - Native installation packages with versioned manual updates.
 - Public repository during development as explicitly approved by the owner for M0; revisit open-source licensing and release readiness before publishing software releases.
 
@@ -34,6 +34,8 @@ See [docs/handoff](docs/handoff) for the nine imported source documents. The ori
 - [BLE feasibility](docs/BLE-FEASIBILITY.md), [M1 hardware results](docs/M1-HARDWARE-RESULTS.md), [progress](PROGRESS.md), and [decisions](DECISIONS.md) separate real device evidence from unverified RF cases.
 - M0 PR #2 was merged. The owner authorized consolidating the subsequent development branches into `main` on 2026-11-29. This source merge does not establish M1 hardware acceptance: current-build peer send/receive proof still requires a second endpoint and the RF delivery investigation remains open.
 - MeshCore incoming and locally accepted outgoing messages can be saved in an AES-256-GCM archive with Linux keyring custody. The live feed remains a session view; archived messages are read separately. See [encrypted history](docs/ENCRYPTED-HISTORY.md).
+- [Wi-Fi laptop connections](docs/WIFI-CONNECTIONS.md): manual host/port alternatives to Bluetooth for MeshCore (TCP 5000) and Meshtastic (TCP 4403). MeshCore retains its companion/repeater features; Meshtastic remains device-readback only. Physical Wi-Fi validation pending.
+- [Repeater management](docs/REPEATER-MANAGEMENT.md): remote MeshCore administrator login, settings queries and reviewed commands through a connected companion. Synthetic tests only; physical repeater validation pending.
 - [MeshCore node inventory](docs/MESHCORE-NODES.md): read local contacts, identify repeaters, search/filter and observe advertisement updates. Stored contacts do not prove current reachability; physical repeater acceptance is pending.
 - [Map preview](docs/MAPS.md): worldwide OpenStreetMap streets/OpenTopoMap topo, radio-reported MeshCore position pins, custom raster sources and read-only offline raster MBTiles. Online tiles are opt-in; no public-server bulk downloads, terrain/RF estimates or live Meshtastic positions.
 - The reported MeshCore inline-composer RF delivery regression remains unresolved. [Send investigation](docs/MESHCORE-SEND-INVESTIGATION.md) records source comparisons, the separately fixed late-response draft-loss defect, full composer-to-history tests and remaining physical acceptance steps.

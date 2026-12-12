@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'field_session.dart';
 import 'meshtastic_session.dart';
+import 'modern_shell.dart';
 
 /// Presentation of existing session evidence. Opening this page issues no commands.
 class RadioDashboard extends StatelessWidget {
@@ -31,7 +32,9 @@ class RadioDashboard extends StatelessWidget {
           ..sort();
     final cards = <Widget>[
       DashboardReading(
-        icon: Icons.bluetooth_connected,
+        icon: session.selected?.endpoint != null
+            ? Icons.wifi
+            : Icons.bluetooth_connected,
         label: 'MeshCore connection',
         value: session.connected
             ? 'Connected'
@@ -39,7 +42,7 @@ class RadioDashboard extends StatelessWidget {
             ? 'Connecting'
             : 'Offline',
         detail: session.connected
-            ? '${session.selected?.name ?? 'Selected radio'} · Bluetooth LE'
+            ? '${session.selected?.name ?? 'Selected radio'} · ${session.transportLabel}'
             : session.status,
         onTap: onRadios,
       ),
@@ -86,7 +89,7 @@ class RadioDashboard extends StatelessWidget {
     ];
     final readings = LayoutBuilder(
       builder: (context, bounds) {
-        final columns = bounds.maxWidth >= 640
+        final columns = bounds.maxWidth >= 580
             ? 3
             : bounds.maxWidth >= 320
             ? 2
@@ -101,9 +104,10 @@ class RadioDashboard extends StatelessWidget {
         );
       },
     );
-    final evidence = Card(
+    final evidence = DecoratedBox(
+      decoration: meshPanelDecoration(colors),
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -111,7 +115,7 @@ class RadioDashboard extends StatelessWidget {
               'Session evidence',
               style: Theme.of(context).textTheme.titleLarge,
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             Text(
               'Last advertisement observed locally',
               style: TextStyle(color: colors.primary),
@@ -122,7 +126,7 @@ class RadioDashboard extends StatelessWidget {
                   ? 'Not observed this connection'
                   : observations.last.toLocal().toString(),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             Text(
               '${session.reconnectAttempts} reconnect attempts · ${session.uncertainSendCount} uncertain sends',
             ),
@@ -133,7 +137,7 @@ class RadioDashboard extends StatelessWidget {
                       ? 'History is not enabled in this session.'
                       : '${session.historyPending} history writes pending · ${session.unsavedHistoryCount} unsaved messages'),
             ),
-            const Divider(height: 32),
+            const Divider(height: 24),
             Text('Meshtastic', style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 6),
             Text(
@@ -146,7 +150,7 @@ class RadioDashboard extends StatelessWidget {
             const Text(
               'Connection and device readback only; live messaging is not implemented.',
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             OutlinedButton.icon(
               onPressed: onRadios,
               icon: const Icon(Icons.router_outlined),
@@ -157,20 +161,33 @@ class RadioDashboard extends StatelessWidget {
       ),
     );
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+      padding: const EdgeInsets.fromLTRB(14, 8, 14, 18),
       children: [
-        Text(
-          'Radio dashboard',
-          style: Theme.of(context).textTheme.headlineMedium
-              ?.copyWith(fontWeight: FontWeight.w700),
+        DecoratedBox(
+          decoration: meshPanelDecoration(colors, featured: true),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                MeshIconBadge(
+                  icon: Icons.dashboard_outlined,
+                  accent: colors.primary,
+                  size: 24,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Radio dashboard',
+                    style: Theme.of(context).textTheme.headlineSmall,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
-        const SizedBox(height: 8),
-        const Text(
-          'Your connections, radio settings and observations in one place.',
-        ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 12),
         LayoutBuilder(
-          builder: (context, bounds) => bounds.maxWidth >= 1000
+          builder: (context, bounds) => bounds.maxWidth >= 840
               ? Row(
                   key: const ValueKey('dashboard-desktop'),
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -181,7 +198,7 @@ class RadioDashboard extends StatelessWidget {
                   ],
                 )
               : Column(
-                  children: [readings, const SizedBox(height: 16), evidence],
+                  children: [readings, const SizedBox(height: 12), evidence],
                 ),
         ),
         const SizedBox(height: 12),
@@ -206,9 +223,9 @@ class RadioDashboard extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
         Text(
-          'Counts cover this app run. Node inventory and advertisement observations clear on disconnect. A Bluetooth connection or saved contact does not prove RF coverage.',
+          'Counts cover this app run. Node inventory and advertisement observations clear on disconnect. A laptop connection or saved contact does not prove RF coverage.',
           style: Theme.of(context).textTheme.bodySmall,
         ),
       ],
@@ -232,43 +249,50 @@ class DashboardReading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return Card(
+    final decoration = meshPanelDecoration(colors);
+    return Material(
+      color: Colors.transparent,
+      borderRadius: decoration.borderRadius,
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: EdgeInsets.all(
-            MediaQuery.sizeOf(context).width < 600 ? 16 : 20,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(icon, size: 20, color: colors.primary),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      label,
-                      style: Theme.of(context).textTheme.labelLarge,
+      child: Ink(
+        decoration: decoration,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: EdgeInsets.all(
+              MediaQuery.sizeOf(context).width < 600 ? 12 : 14,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    MeshIconBadge(icon: icon, accent: colors.primary, size: 17),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        label,
+                        style: Theme.of(context).textTheme.labelLarge,
+                      ),
                     ),
-                  ),
-                  if (onTap != null) const Icon(Icons.chevron_right, size: 16),
-                ],
-              ),
-              const SizedBox(height: 18),
-              Text(
-                value,
-                style: Theme.of(context).textTheme.titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                detail,
-                style: Theme.of(context).textTheme.bodySmall
-                    ?.copyWith(color: colors.onSurfaceVariant),
-              ),
-            ],
+                    if (onTap != null)
+                      const Icon(Icons.chevron_right, size: 16),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  value,
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  detail,
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: colors.onSurfaceVariant),
+                ),
+              ],
+            ),
           ),
         ),
       ),

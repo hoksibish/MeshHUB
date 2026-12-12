@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:bluez/bluez.dart';
 
+import 'radio_tcp.dart';
+
 /// BlueZ's known service UUIDs and names are candidates, not identity proof.
 /// The UUID list may be cached from a prior discovery rather than advertised now.
 enum MeshCoreCandidateAssessment {
@@ -43,7 +45,14 @@ final class MeshCoreBleObservation {
 }
 
 final class MeshCoreBleCandidate {
-  const MeshCoreBleCandidate(this.id, this.name, this.assessment, this.isFresh);
+  const MeshCoreBleCandidate(
+    this.id,
+    this.name,
+    this.assessment,
+    this.isFresh, {
+    this.endpoint,
+  });
+  final RadioTcpEndpoint? endpoint;
   final String id;
   final String name;
   final MeshCoreCandidateAssessment assessment;

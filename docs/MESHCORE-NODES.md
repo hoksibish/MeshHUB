@@ -1,13 +1,13 @@
 # MeshCore node and repeater inventory
 
-The Nodes screen reads the connected MeshCore companion's stored contacts automatically after its channel read. Refresh nodes repeats that local read. It displays names, public identities and advertised roles, sorts repeaters first, and offers search and Repeaters only filtering. Nodes remain in memory for this connection; disconnect, connection loss or switching radios clears them. Meshtastic node inventory remains unsupported; MeshCore reported positions are available in the [map preview](MAPS.md).
+The Nodes screen reads the connected MeshCore companion's stored contacts automatically after its channel read. Refresh nodes repeats that local read. It displays names, public identities and advertised roles, sorts starred nodes first and repeaters first within each group, and offers search, Favorites, and Repeaters only filtering. Nodes remain in memory for this connection; disconnect, connection loss or switching radios clears them. Meshtastic node inventory remains unsupported; MeshCore reported positions are available in the [map preview](MAPS.md).
 
 ## Evidence and limits
 
 - A stored contact can be imported or old. It does not prove that a node is nearby, online or currently reachable.
 - Advertised time is the remote node's timestamp. It is labeled separately from the local time at which MeshHub observed an advertisement notification during this session. Zero timestamps are unknown. No age threshold turns a node green/online.
 - Advertisements can be relayed. Neither an advertisement nor a saved outbound route proves a direct link or current coverage. This implementation does not expose route counts as received hops.
-- Signal, battery and location are not inferred. Contact GPS coordinates are now retained in memory for the [map preview](MAPS.md); path bytes are discarded. Public keys and names are session-only and are not logged or added to the encrypted message archive by this feature.
+- Signal, battery and location are not inferred. Contact GPS coordinates are now retained in memory for the [map preview](MAPS.md); path bytes are discarded. Node names and contact details stay in memory. Starring a node saves its public key in local app data so the star reappears when a connected radio reports that node again. Favorites are independent of the radio contact list and do not transmit over RF.
 - Leave the companion connected for new advertisements. Repeater and companion must use compatible MeshCore settings, and the repeater must advertise. The radio's contact policy, capacity and received advertisements determine what it reports; MeshHub does not change those policies or add contacts on the radio.
 
 ## Protocol sources and sequencing

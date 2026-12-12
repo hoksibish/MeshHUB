@@ -8,6 +8,10 @@ import 'package:meshhub_domain/meshcore_protocol.dart';
 
 import 'linux_meshcore_ble.dart';
 import 'meshcore_ble_transport.dart';
+import 'meshcore_transport.dart';
+import 'meshcore_tcp_transport.dart';
+import 'radio_tcp.dart';
+import 'meshcore_repeater_session.dart';
 
 typedef FieldScan = Future<List<MeshCoreBleCandidate>> Function(
   Duration duration,
@@ -51,6 +55,28 @@ class MeshCoreFieldSession extends FieldSessionNotifier {
   final Duration responseTimeout;
   final bool receiveMessages;
   final Duration contactsTimeout;
+
+  late final repeater = MeshCoreRepeaterSession(
+    send: (frame) => _exchange(
+      _transport!,
+      frame,
+      (reply) => reply.first == 6 || reply.first == 1,
+    ),
+    canUse: (key) =>
+        connected &&
+        !sending &&
+        receiveMessages &&
+        contactIsStored(key) &&
+        contacts.any((node) => node.publicKey == key && node.isRepeater) &&
+        contacts
+                .where(
+                  (node) => node.publicKey.startsWith(key.substring(0, 12)),
+                )
+                .length ==
+            1,
+    changed: notifyListeners,
+    clock: _clock,
+  );
 
   /// Only an interactive UI should opt in; read-only CLI probes stay paired-only.
   final bool allowPairing;
@@ -183,7 +209,7 @@ class MeshCoreFieldSession extends FieldSessionNotifier {
   Timer? _retry;
   int _retryFailures = 0;
   int reconnectAttempts = 0;
-  final MeshCoreBleTransport Function(String)? transportFactory;
+  final MeshCoreTransport Function(String)? transportFactory;
   Completer<String?>? _pairingPin;
   bool get awaitingPairingPin => _pairingPin != null;
 
@@ -263,11 +289,13 @@ class MeshCoreFieldSession extends FieldSessionNotifier {
   Future<void> _exchangeTail = Future<void>.value();
   Completer<List<int>?>? _pendingExchange;
   int _epoch = 0;
-  MeshCoreBleTransport? _transport;
+  MeshCoreTransport? _transport;
   StreamSubscription<bool>? _states;
   StreamSubscription<List<int>>? _frames;
   bool get connected => _ready && _transport?.ready == true;
-  bool get paired => connected; // Transport refuses unpaired devices.
+  bool get paired => connected && selected?.endpoint == null;
+  String get transportLabel =>
+      selected?.endpoint == null ? 'Bluetooth LE' : 'Wi-Fi / TCP';
 
   Future<void> discover() async {
     if (scanning || busy) return;
@@ -288,6 +316,16 @@ class MeshCoreFieldSession extends FieldSessionNotifier {
       notifyListeners();
     }
   }
+
+  Future<void> connectNetwork(RadioTcpEndpoint endpoint) => connect(
+    MeshCoreBleCandidate(
+      endpoint.id,
+      endpoint.display,
+      MeshCoreCandidateAssessment.serviceUuidKnown,
+      true,
+      endpoint: endpoint,
+    ),
+  );
 
   Future<void> connect(
     MeshCoreBleCandidate candidate, {
@@ -313,16 +351,20 @@ class MeshCoreFieldSession extends FieldSessionNotifier {
     try {
       final transport =
           transportFactory?.call(candidate.id) ??
-          MeshCoreBleTransport(
-            selectedId: candidate.id,
-            allowPairing: allowPairing && !retry,
-            requestPin: () =>
-                epoch == _epoch ? requestPairingPin() : Future.value(null),
-            cancelPin: () {
-              if (epoch == _epoch) cancelPairingPin();
-            },
-          );
-      if (transport.selectedId != candidate.id ||
+          (candidate.endpoint != null
+              ? MeshCoreTcpTransport(candidate.endpoint!)
+              : MeshCoreBleTransport(
+                  selectedId: candidate.id,
+                  allowPairing: allowPairing && !retry,
+                  requestPin: () => epoch == _epoch
+                      ? requestPairingPin()
+                      : Future.value(null),
+                  cancelPin: () {
+                    if (epoch == _epoch) cancelPairingPin();
+                  },
+                ));
+      if (transport.protocol != MeshProtocol.meshCore ||
+          transport.selectedId != candidate.id ||
           (transport.allowPairing && (!allowPairing || retry))) {
         throw StateError('Selected device mismatch or pairing not allowed');
       }
@@ -367,10 +409,11 @@ class MeshCoreFieldSession extends FieldSessionNotifier {
       if (_waiting && receiveMessages) unawaited(_drain(epoch));
     } catch (e) {
       if (epoch != _epoch) return;
-      error =
-          'Connection failed (${e.runtimeType}). Check the Bluetooth PIN and '
-          'disconnect other clients, then try Pair & connect again. If the '
-          'radio was reflashed, its old pairing may need removing in Bluetooth settings.';
+      error = candidate.endpoint != null
+          ? 'Wi-Fi connection failed (${e.runtimeType}). Check the address, port, local network and Wi-Fi companion firmware. Close other clients and reconnect.'
+          : 'Connection failed (${e.runtimeType}). Check the Bluetooth PIN and '
+                'disconnect other clients, then try Pair & connect again. If the '
+                'radio was reflashed, its old pairing may need removing in Bluetooth settings.';
       status = 'Connection failed';
       await disconnect();
       status = 'Connection failed';
@@ -386,7 +429,7 @@ class MeshCoreFieldSession extends FieldSessionNotifier {
   }
 
   Future<List<int>> _query(
-    MeshCoreBleTransport transport,
+    MeshCoreTransport transport,
     List<int> command,
     int response,
   ) => _exchange(transport, command, (f) => f.first == response);
@@ -395,7 +438,7 @@ class MeshCoreFieldSession extends FieldSessionNotifier {
   /// when BlueZ rejects a write. A late timeout must never become an unhandled
   /// async error after the write already failed.
   Future<List<int>> _exchange(
-    MeshCoreBleTransport transport,
+    MeshCoreTransport transport,
     List<int> command,
     bool Function(List<int>) matches, {
     Duration? timeout,
@@ -422,7 +465,7 @@ class MeshCoreFieldSession extends FieldSessionNotifier {
   }
 
   Future<List<int>> _performExchange(
-    MeshCoreBleTransport transport,
+    MeshCoreTransport transport,
     List<int> command,
     bool Function(List<int>) matches,
     int epoch,
@@ -470,6 +513,7 @@ class MeshCoreFieldSession extends FieldSessionNotifier {
   }
 
   void _clearContacts() {
+    repeater.reset();
     _contactsRefreshTimer?.cancel();
     _contactsRefreshTimer = null;
     _storedContacts.clear();
@@ -608,6 +652,7 @@ class MeshCoreFieldSession extends FieldSessionNotifier {
           _storedContacts.remove(key);
           _advertisedContacts.remove(key);
           _contactHeardAt.remove(key);
+          if (repeater.publicKey == key) repeater.reset();
         } else {
           if (_contactHeardAt.length < 4096 ||
               _contactHeardAt.containsKey(key)) {
@@ -705,6 +750,7 @@ class MeshCoreFieldSession extends FieldSessionNotifier {
 
   void _onFrame(List<int> frame, int epoch) {
     if (epoch != _epoch || frame.isEmpty) return;
+    if (repeater.onFrame(frame)) return;
     if (connected && const [0x80, 0x8a, 0x8f, 0x90].contains(frame.first)) {
       _onContactPush(frame);
       return;
@@ -867,7 +913,11 @@ class MeshCoreFieldSession extends FieldSessionNotifier {
     List<int> frame, {
     required bool channel,
   }) async {
-    if (sending) throw StateError('Another send is already in progress');
+    if (sending || repeater.busy || repeater.needsReconnect) {
+      throw StateError(
+        'Wait for repeater management or reconnect after an uncertain request',
+      );
+    }
     sending = true;
     sendRequestCount++;
     lastSendOutcome = 'Waiting for local radio response';

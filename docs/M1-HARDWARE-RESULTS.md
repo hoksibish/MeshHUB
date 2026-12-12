@@ -19,6 +19,10 @@
 - At **2026-11-24 03:39:22–03:39:33 UTC**, a sanitized `meshcore_field_probe.dart` read-only baseline connected to the paired physical Heltec and verified Heltec V3, firmware `v1.18.0-81dbae5`, 910,525 kHz / 62,500 Hz / SF7 / CR5. The probe then deliberately disconnected **only the local BLE link**, observed one application reconnect attempt, re-established Companion readiness and reread the same firmware. It restored the initial OS connection on exit. It did not drain the radio queue or send RF. This is a **pass for one local BLE drop/recovery**, not out-of-range, reboot, Bluetooth off/on, BlueZ restart, or RF proof.
 - Automated checks for this field-test build and the final release launch are recorded in `FIELD-TEST.md` and the checkpoint report; earlier counts of 23 domain / 22 app predate these changes.
 
+## Owner field confirmation (reported 2026-12-12)
+
+The owner confirmed a successful MeshCore send and inbound reply in MeshHub. The exact build, transport, firmware, channel and diagnostic counters for this run were not reported. Repeat the two-endpoint check on a recorded build to establish regression coverage. See [the M1 PR field confirmation](https://github.com/hoksibish/MeshHUB/pull/3#issuecomment-7659575528).
+
 ## Hardware test plan status
 
 | ID | Status | Evidence / blocker |
@@ -26,8 +30,8 @@
 | BLE-01 | Pass | Owner confirmed the unique MeshCore-name candidate; fresh discovery found the service UUID. Subsequent authenticated GATT and device-reported model/firmware confirmed the selected Heltec. |
 | BLE-02 | Pass (read-only handshake) | BlueZ `Paired:yes` and `Connected:yes`; MeshHub selected the exact device, validated GATT RX/TX, enabled notifications, and received `SELF_INFO` plus `DEVICE_INFO` replies after `APP_START`/`DEVICE_QUERY`. |
 | BLE-03 | Pass (read-only) | Device reported Heltec V3, firmware `v1.18.0-81dbae5`, protocol 14, build and 40 channel slots. A second read-only handshake at 2026-11-24 01:43 UTC parsed the full 32-byte `SELF_INFO` public identity in memory without printing or persisting the key; the model/version were consistent. |
-| MSG-01 | Blocked (no peer) | Live in-memory receive pipeline and bounded queue drain are wired, but no second real MeshCore endpoint has sent a test message. No real history is persisted. |
-| MSG-02 | Blocked (no peer) | Validated channel/direct send interface exists. Actual preset was read, but region and test destination are unconfirmed; no RF send attempted. |
+| MSG-01 | Pass (owner-reported) | The owner received a MeshCore reply in MeshHub. |
+| MSG-02 | Pass (owner-reported) | The owner sent a MeshCore message from MeshHub and received a reply. |
 | BLE-04 | Partial | One deliberate **local BLE link disconnect** recovered with one reconnect attempt and a fresh firmware handshake at 03:39 UTC. Actual walk-out-of-range/return remains untested. |
 | BLE-05–06 | Pending | Radio reboot, Bluetooth off/on, and BlueZ service restart remain untested; do not infer them from local link recovery. |
 | BLE-07 | Partial | Earlier local pairing failed with no interactive BlueZ agent; deliberate wrong PIN/permission-denial recovery has not been tested. |

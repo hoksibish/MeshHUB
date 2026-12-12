@@ -195,8 +195,7 @@ class _FirmwareManagerScreenState extends State<FirmwareManagerScreen> {
   Future<void> _checkPort() async {
     if (widget.radioConnected()) {
       setState(
-        () => status =
-            'Disconnect MeshHub Bluetooth radio session before USB flashing.',
+        () => status = 'Disconnect MeshHub radio session before USB flashing.',
       );
       return;
     }
@@ -661,7 +660,7 @@ class _FirmwareManagerScreenState extends State<FirmwareManagerScreen> {
             children: [
               if (widget.radioConnected())
                 Text(
-                  'Disconnect the current MeshHub Bluetooth radio session '
+                  'Disconnect the current MeshHub radio session '
                   'before flashing over USB.',
                   style: TextStyle(color: colors.error),
                 ),

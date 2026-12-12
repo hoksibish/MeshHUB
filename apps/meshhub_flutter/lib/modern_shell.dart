@@ -1,133 +1,113 @@
 import 'package:material_ui/material_ui.dart';
 
+BoxDecoration meshPanelDecoration(
+  ColorScheme colors, {
+  Color? surface,
+  bool featured = false,
+}) {
+  final base = surface ?? colors.surfaceContainerLow;
+  return BoxDecoration(
+    borderRadius: BorderRadius.circular(featured ? 22 : 16),
+    border: Border.all(color: colors.outlineVariant.withValues(alpha: .7)),
+    gradient: LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [
+        Color.alphaBlend(
+          colors.primary.withValues(alpha: featured ? .16 : .055),
+          base,
+        ),
+        base,
+      ],
+    ),
+  );
+}
+
 class MeshWelcomeCard extends StatelessWidget {
   const MeshWelcomeCard({
     required this.connected,
     required this.onConnect,
     required this.onChannels,
+    required this.onDashboard,
     super.key,
   });
   final bool connected;
-  final VoidCallback onConnect, onChannels;
+  final VoidCallback onConnect, onChannels, onDashboard;
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return LayoutBuilder(
-      builder: (context, bounds) {
-        final wide = bounds.maxWidth > 650;
-        return Container(
-          padding: EdgeInsets.all(wide ? 32 : 24),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(28),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Color.alphaBlend(
-                  colors.primary.withValues(alpha: 0.12),
-                  colors.surface,
-                ),
-                colors.surface,
-                Color.alphaBlend(
-                  colors.secondary.withValues(alpha: 0.1),
-                  colors.surface,
-                ),
-              ],
-            ),
-            border: Border.all(color: colors.primary.withValues(alpha: 0.16)),
-          ),
-          child: Row(
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Container(
+      decoration: meshPanelDecoration(colors, featured: true),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
+              MeshIconBadge(
+                icon: Icons.hub_outlined,
+                accent: colors.primary,
+                size: 23,
+              ),
+              const SizedBox(width: 10),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'YOUR OFF-GRID WORKSPACE',
-                      style: TextStyle(
-                        color: colors.primary,
-                        letterSpacing: 1.8,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Text(
-                      'Your mesh,\none place.',
-                      style: TextStyle(
-                        fontSize: wide ? 42 : 32,
-                        height: 1.08,
-                        letterSpacing: -1.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Text(
-                      'A little closer, even when you’re off-grid.',
-                      style: TextStyle(
-                        color: colors.onSurfaceVariant,
-                        fontSize: 14,
-                      ),
-                    ),
-                    const SizedBox(height: 22),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        FilledButton.icon(
-                          onPressed: onConnect,
-                          icon: const Icon(Icons.bluetooth, size: 18),
-                          label: Text(
-                            connected ? 'Manage radio' : 'Connect a radio',
-                          ),
-                        ),
-                        TextButton.icon(
-                          onPressed: onChannels,
-                          icon: const Icon(Icons.arrow_forward, size: 18),
-                          label: const Text('Explore channels'),
-                        ),
-                      ],
-                    ),
-                  ],
+                child: Text(
+                  'Mesh overview',
+                  style: theme.textTheme.headlineSmall,
                 ),
               ),
-              if (wide) ...[
-                const SizedBox(width: 24),
-                // Decorative brand artwork, not a map or measured network graph.
-                Container(
-                  width: 164,
-                  height: 164,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: colors.primary.withValues(alpha: 0.13),
-                      width: 16,
-                    ),
-                  ),
-                  child: Container(
-                    margin: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: colors.primary.withValues(alpha: 0.12),
-                      border: Border.all(
-                        color: colors.secondary.withValues(alpha: 0.4),
-                      ),
-                    ),
-                    child: Icon(
-                      Icons.hub_outlined,
-                      size: 52,
-                      color: colors.primary,
-                    ),
-                  ),
-                ),
-              ],
             ],
           ),
-        );
-      },
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              FilledButton.icon(
+                onPressed: onConnect,
+                icon: const Icon(Icons.router_outlined, size: 18),
+                label: Text(connected ? 'Manage radios' : 'Connect a radio'),
+              ),
+              OutlinedButton.icon(
+                onPressed: onChannels,
+                icon: const Icon(Icons.tag, size: 18),
+                label: const Text('Open channels'),
+              ),
+              OutlinedButton.icon(
+                onPressed: onDashboard,
+                icon: const Icon(Icons.dashboard_outlined, size: 18),
+                label: const Text('Radio status'),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
+}
+
+class MeshIconBadge extends StatelessWidget {
+  const MeshIconBadge({
+    required this.icon,
+    required this.accent,
+    this.size = 18,
+    super.key,
+  });
+  final IconData icon;
+  final Color accent;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(7),
+    decoration: BoxDecoration(
+      color: accent.withValues(alpha: .12),
+      borderRadius: BorderRadius.circular(10),
+    ),
+    child: Icon(icon, size: size, color: accent),
+  );
 }
 
 class MeshSummaryCard extends StatelessWidget {
@@ -137,60 +117,55 @@ class MeshSummaryCard extends StatelessWidget {
     required this.label,
     required this.accent,
     required this.width,
+    this.onTap,
     super.key,
   });
   final IconData icon;
   final String value, label;
   final Color accent;
   final double width;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final compact = width < 150;
-    return Container(
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final decoration = meshPanelDecoration(colors);
+    return SizedBox(
       width: width,
-      padding: EdgeInsets.all(compact ? 14 : 20),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: colors.outlineVariant.withValues(alpha: 0.35),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: decoration.borderRadius!,
+        clipBehavior: Clip.antiAlias,
+        child: Ink(
+          decoration: decoration,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      MeshIconBadge(icon: icon, accent: accent),
+                      const Spacer(),
+                      if (onTap != null)
+                        Icon(
+                          Icons.chevron_right,
+                          size: 18,
+                          color: colors.onSurfaceVariant,
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 9),
+                  Text(label, style: theme.textTheme.bodySmall),
+                  Text(value, style: theme.textTheme.titleLarge),
+                ],
+              ),
+            ),
+          ),
         ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(9),
-            decoration: BoxDecoration(
-              color: accent.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, size: 18, color: accent),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: compact ? 18 : 25,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.6,
-            ),
-          ),
-          const SizedBox(height: 5),
-          Text(
-            label,
-            maxLines: 2,
-            style: TextStyle(
-              color: colors.onSurfaceVariant,
-              fontSize: compact ? 10 : 12,
-              height: 1.4,
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -209,27 +184,23 @@ class MeshActivityEmpty extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.3)),
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+      decoration: meshPanelDecoration(colors),
       child: Column(
         children: [
           Container(
-            padding: const EdgeInsets.all(18),
+            padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: colors.secondary.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: BorderRadius.circular(16),
             ),
             child: Icon(
               Icons.forum_outlined,
-              size: 28,
+              size: 22,
               color: colors.secondary,
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 12),
           const Text(
             'A conversation starts here',
             style: TextStyle(
@@ -248,7 +219,7 @@ class MeshActivityEmpty extends StatelessWidget {
               height: 1.6,
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 10),
           TextButton.icon(
             onPressed: onAction,
             icon: const Icon(Icons.arrow_forward, size: 18),

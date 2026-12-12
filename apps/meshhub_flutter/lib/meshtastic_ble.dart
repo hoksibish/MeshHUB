@@ -149,20 +149,7 @@ class BlueZMeshtasticLink implements MeshtasticBleLink {
   @override
   Future<void> writeConfigRequest(List<int> bytes) async {
     _checkOpen();
-    // This boundary only permits ToRadio.want_config_id, never mesh packets.
-    if (bytes.length < 2 || bytes.length > 6 || bytes.first != 0x18) {
-      throw ArgumentError('Only a local configuration request is allowed');
-    }
-    for (var index = 1; index < bytes.length; index++) {
-      final byte = bytes[index];
-      final last = index == bytes.length - 1;
-      if (byte < 0 ||
-          byte > 255 ||
-          (byte < 128) != last ||
-          (index == 5 && byte > 15)) {
-        throw ArgumentError('Malformed configuration nonce');
-      }
-    }
+    validateMeshtasticConfigRequest(bytes);
     await _toRadio!
         .writeValue(bytes, type: BlueZGattCharacteristicWriteType.request)
         .timeout(const Duration(seconds: 10));
@@ -199,5 +186,23 @@ class BlueZMeshtasticLink implements MeshtasticBleLink {
     if (_client != null) await attempt(_client!.close);
     await _data.close();
     await _lost.close();
+  }
+}
+
+/// Shared read-only guard for BLE and TCP links.
+void validateMeshtasticConfigRequest(List<int> bytes) {
+  // This boundary only permits ToRadio.want_config_id, never mesh packets.
+  if (bytes.length < 2 || bytes.length > 6 || bytes.first != 0x18) {
+    throw ArgumentError('Only a local configuration request is allowed');
+  }
+  for (var index = 1; index < bytes.length; index++) {
+    final byte = bytes[index];
+    final last = index == bytes.length - 1;
+    if (byte < 0 ||
+        byte > 255 ||
+        (byte < 128) != last ||
+        (index == 5 && byte > 15)) {
+      throw ArgumentError('Malformed configuration nonce');
+    }
   }
 }

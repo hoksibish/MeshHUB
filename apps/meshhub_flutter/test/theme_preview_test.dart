@@ -18,7 +18,7 @@ void main() {
   test('all five palettes keep text and button labels readable', () {
     expect(MeshHubTheme.values.map((t) => t.label), [
       'Firesky',
-      'Cyberpunk',
+      'Ember Camo',
       'Retro 82',
       'Bliss',
       'Mesh Glass',
@@ -44,7 +44,11 @@ void main() {
     }
   });
 
-  for (final size in [const Size(1200, 900), const Size(390, 844)]) {
+  for (final size in [
+    const Size(1200, 900),
+    const Size(1000, 700),
+    const Size(390, 844),
+  ]) {
     testWidgets('five themes render and switch at ${size.width.toInt()}px', (
       tester,
     ) async {
@@ -81,7 +85,7 @@ void main() {
       for (final choice in MeshHubTheme.values) {
         await tester.tap(find.byTooltip('Theme'));
         await tester.pumpAndSettle();
-        for (final retired in ['light', 'dark', 'tactical']) {
+        for (final retired in ['light', 'dark', 'tactical', 'Cyberpunk']) {
           expect(find.text(retired), findsNothing);
         }
         await tester.tap(find.text(choice.label).last);

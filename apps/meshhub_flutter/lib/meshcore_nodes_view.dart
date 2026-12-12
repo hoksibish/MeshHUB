@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:meshhub_domain/meshcore_protocol.dart';
 
 import 'field_session.dart';
+import 'meshcore_repeater_screen.dart';
+import 'node_favorites.dart';
 
 /// Public, session-only node metadata supplied by the selected MeshCore radio.
 class MeshCoreNodesView extends StatefulWidget {
@@ -10,9 +12,11 @@ class MeshCoreNodesView extends StatefulWidget {
     required this.session,
     required this.onRadioDetails,
     this.onShowMap,
+    this.favorites,
   });
 
   final MeshCoreFieldSession session;
+  final NodeFavorites? favorites;
   final VoidCallback onRadioDetails;
   final ValueChanged<MeshCoreContact>? onShowMap;
 
@@ -22,6 +26,11 @@ class MeshCoreNodesView extends StatefulWidget {
 
 class _MeshCoreNodesViewState extends State<MeshCoreNodesView> {
   bool repeatersOnly = false;
+  bool favoritesOnly = false;
+  final _localFavorites = NodeFavorites();
+  NodeFavorites get _store => widget.favorites ?? _localFavorites;
+  Set<String> _favorites = {};
+  String? _favoritesError;
   String query = '';
   String? selectedKey;
 
@@ -29,15 +38,39 @@ class _MeshCoreNodesViewState extends State<MeshCoreNodesView> {
   void initState() {
     super.initState();
     widget.session.addListener(_changed);
+    _loadFavorites();
   }
 
   @override
   void didUpdateWidget(MeshCoreNodesView oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.favorites != widget.favorites) _loadFavorites();
     if (oldWidget.session != widget.session) {
       oldWidget.session.removeListener(_changed);
       widget.session.addListener(_changed);
       selectedKey = null;
+    }
+  }
+
+  void _loadFavorites() {
+    try {
+      _favorites = _store.read();
+      _favoritesError = null;
+    } catch (_) {
+      _favorites = {};
+      _favoritesError = 'Could not load node favorites.';
+    }
+  }
+
+  void _toggleFavorite(String key) {
+    try {
+      final updated = _store.setFavorite(key, !_favorites.contains(key));
+      setState(() {
+        _favorites = updated;
+        _favoritesError = null;
+      });
+    } catch (_) {
+      setState(() => _favoritesError = 'Could not save node favorites.');
     }
   }
 
@@ -69,7 +102,7 @@ class _MeshCoreNodesViewState extends State<MeshCoreNodesView> {
     final heard = session.contactHeardAt(node.publicKey);
     final colors = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -81,10 +114,23 @@ class _MeshCoreNodesViewState extends State<MeshCoreNodesView> {
           const SizedBox(height: 12),
           Text(
             node.name.isEmpty ? 'Unnamed node' : node.name,
-            style: Theme.of(context).textTheme.headlineSmall,
+            style: Theme.of(context).textTheme.titleLarge,
           ),
           Text('MeshCore · ${node.role}'),
-          const SizedBox(height: 18),
+          const SizedBox(height: 12),
+          if (node.isRepeater) ...[
+            OutlinedButton.icon(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) =>
+                      MeshCoreRepeaterScreen(session: session, node: node),
+                ),
+              ),
+              icon: const Icon(Icons.settings_remote),
+              label: const Text('Manage repeater'),
+            ),
+            const SizedBox(height: 12),
+          ],
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -99,10 +145,10 @@ class _MeshCoreNodesViewState extends State<MeshCoreNodesView> {
               const Chip(label: Text('Reachability unknown')),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: colors.primary.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(18),
@@ -135,7 +181,7 @@ class _MeshCoreNodesViewState extends State<MeshCoreNodesView> {
               ],
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 12),
           Text('Observation', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
           Text(
@@ -151,7 +197,7 @@ class _MeshCoreNodesViewState extends State<MeshCoreNodesView> {
                 ? 'Source: connected radio contact list'
                 : 'Source: live advertisement; not confirmed in radio contact list',
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           const Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -173,7 +219,7 @@ class _MeshCoreNodesViewState extends State<MeshCoreNodesView> {
           ),
           const SizedBox(height: 8),
           SelectableText('Public key: ${node.publicKey}'),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           const Text(
             'An advertisement may have been relayed. It does not confirm a direct link, distance, or current delivery. Signal and battery are unavailable.',
           ),
@@ -201,22 +247,41 @@ class _MeshCoreNodesViewState extends State<MeshCoreNodesView> {
     return Card(
       key: ValueKey('meshcore-node-${node.publicKey}'),
       clipBehavior: Clip.antiAlias,
-      child: wide
-          ? ListTile(
-              leading: leading,
-              title: title,
-              subtitle: subtitle,
-              selected: selectedKey == node.publicKey,
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => setState(() => selectedKey = node.publicKey),
-            )
-          : ExpansionTile(
-              key: ValueKey('expanded-${node.publicKey}'),
-              leading: leading,
-              title: title,
-              subtitle: subtitle,
-              children: [nodeDetails(node)],
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: wide
+                ? ListTile(
+                    leading: leading,
+                    title: title,
+                    subtitle: subtitle,
+                    selected: selectedKey == node.publicKey,
+                    onTap: () => setState(() => selectedKey = node.publicKey),
+                  )
+                : ExpansionTile(
+                    key: ValueKey('expanded-${node.publicKey}'),
+                    leading: leading,
+                    title: title,
+                    subtitle: subtitle,
+                    children: [nodeDetails(node)],
+                  ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 4, right: 4),
+            child: IconButton(
+              tooltip: _favorites.contains(node.publicKey)
+                  ? 'Remove from favorites'
+                  : 'Add to favorites',
+              isSelected: _favorites.contains(node.publicKey),
+              color: Theme.of(context).colorScheme.primary,
+              icon: const Icon(Icons.star_border),
+              selectedIcon: const Icon(Icons.star),
+              onPressed: () => _toggleFavorite(node.publicKey),
             ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -229,12 +294,16 @@ class _MeshCoreNodesViewState extends State<MeshCoreNodesView> {
             .where(
               (node) =>
                   (!repeatersOnly || node.isRepeater) &&
+                  (!favoritesOnly || _favorites.contains(node.publicKey)) &&
                   ('${node.name} ${node.publicKey} ${node.role}'
                       .toLowerCase()
                       .contains(query.toLowerCase())),
             )
             .toList()
           ..sort((a, b) {
+            final aFavorite = _favorites.contains(a.publicKey);
+            final bFavorite = _favorites.contains(b.publicKey);
+            if (aFavorite != bFavorite) return aFavorite ? -1 : 1;
             if (a.isRepeater != b.isRepeater) return a.isRepeater ? -1 : 1;
             final byName = a.name.toLowerCase().compareTo(b.name.toLowerCase());
             return byName == 0 ? a.publicKey.compareTo(b.publicKey) : byName;
@@ -246,20 +315,20 @@ class _MeshCoreNodesViewState extends State<MeshCoreNodesView> {
         final selected = matches.isEmpty ? null : matches.first;
         final inventory = ListView(
           key: const ValueKey('node-inventory-scroll'),
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(14),
           children: [
             Text(
               'Node inventory',
-              style: Theme.of(context).textTheme.headlineSmall,
+              style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 8),
             const Text(
               'MeshCore contacts and advertisements from your connected radio. Stored entries can be old; nearby nodes appear only when the radio reports them.',
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             Card(
               child: Padding(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -284,6 +353,13 @@ class _MeshCoreNodesViewState extends State<MeshCoreNodesView> {
                           label: const Text('Radio details'),
                         ),
                         FilterChip(
+                          avatar: const Icon(Icons.star_outline, size: 16),
+                          label: const Text('Favorites'),
+                          selected: favoritesOnly,
+                          onSelected: (value) =>
+                              setState(() => favoritesOnly = value),
+                        ),
+                        FilterChip(
                           label: const Text('Repeaters only'),
                           selected: repeatersOnly,
                           onSelected: (value) =>
@@ -303,6 +379,13 @@ class _MeshCoreNodesViewState extends State<MeshCoreNodesView> {
                 ),
               ),
             ),
+            if (_favoritesError case final error?)
+              Text(
+                error,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            if (favoritesOnly && _favorites.isEmpty && _favoritesError == null)
+              const Text('Star a node to add it to Favorites.'),
             if (session.contactsLoading) ...[
               const LinearProgressIndicator(),
               const Text('Reading the radio contact list…'),
@@ -325,7 +408,9 @@ class _MeshCoreNodesViewState extends State<MeshCoreNodesView> {
                     ? 'No nodes reported yet. Leave the radio connected to receive advertisements. Check the repeater is MeshCore and uses compatible radio settings; this list does not measure coverage.'
                     : 'Select Refresh nodes to read the radio contact list.',
               ),
-            if (all.isNotEmpty && nodes.isEmpty)
+            if (all.isNotEmpty &&
+                nodes.isEmpty &&
+                (!favoritesOnly || _favorites.isNotEmpty))
               const Text('No nodes match your search or filter.'),
             for (final node in nodes) nodeCard(node, wide: wide),
             const SizedBox(height: 12),
@@ -339,11 +424,11 @@ class _MeshCoreNodesViewState extends State<MeshCoreNodesView> {
           key: const ValueKey('nodes-desktop-split'),
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SizedBox(width: 380, child: inventory),
+            SizedBox(width: 340, child: inventory),
             const SizedBox(width: 8),
             Expanded(
               child: Card(
-                margin: const EdgeInsets.fromLTRB(0, 20, 20, 20),
+                margin: const EdgeInsets.fromLTRB(0, 14, 14, 14),
                 child: selected == null
                     ? const Center(
                         child: Padding(
@@ -352,7 +437,7 @@ class _MeshCoreNodesViewState extends State<MeshCoreNodesView> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(Icons.hub_outlined, size: 42),
-                              SizedBox(height: 16),
+                              SizedBox(height: 12),
                               Text('Select a node'),
                               SizedBox(height: 8),
                               Text(

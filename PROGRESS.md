@@ -191,3 +191,198 @@ No real radio message was sent or received. No device settings, keys, channels o
   resolving the prior RF delivery issue or completing M1/M6. Personal-photo
   backgrounds and adjustable blur are deferred. See
   `docs/MESH-GLASS-DASHBOARD.md` for the manual checklist and limitations.
+
+## 2026-12-02 — Repeater management preview
+
+- Owner requested provisions to work on a repeater inside MeshHUB. Created
+  `feature/repeater-management` from the current clean dashboard branch.
+- Added Nodes → Manage repeater for MeshCore repeater contacts. Administrator
+  login, exact settings queries and advanced CLI with target/command confirmation
+  use the connected companion and the existing serialized BLE exchange.
+- Require a stored repeater, unique six-byte key prefix, message reception and
+  matching remote administrator proof. Correlate remote CLI replies with echoed
+  request prefixes. Local acceptance never becomes a remote success claim.
+- Password input clears on submission/disconnect, credential buffers are
+  overwritten, administrative traffic bypasses chat/history, pending requests
+  have no automatic retry. Disconnect/contact removal clears local access.
+- Added seven tests for wire validation, local/remote distinction, wrong peers,
+  guest permissions, timeout/late replies, confirmation, live session routing,
+  no chat insertion, and desktop/mobile screen interaction. All fixtures synthetic.
+- Documented source references, usage, trust boundaries, unsupported operations
+  and the physical acceptance checklist in `docs/REPEATER-MANAGEMENT.md`.
+- Environment: Flutter 3.50.1 / Dart 3.14.0. Initial sandboxed Flutter startup
+  could not update its SDK cache; checks used approved access. Dart formatting
+  initially succeeded but exited on blocked telemetry bookkeeping; final format
+  verification with approved access passed. Sandboxed `bluetoothctl show` aborted
+  without system D-Bus access; `/dev/serial/by-id` was absent. No hardware scan,
+  pairing, RF transmission, setting change or flash was attempted.
+- Validation (app directory unless noted):
+  - `flutter analyze --no-pub` — no issues.
+  - `flutter test --no-pub --reporter expanded` — **176 tests passed**.
+  - Domain directory: `flutter test --no-pub --reporter expanded` — **33 passed**.
+  - Repository root: `dart format --output=none --set-exit-if-changed` on the six
+    changed/new Dart files — zero changes; `git diff --check` — clean.
+- Early screen tests stalled on fake/real async-zone continuations around BLE
+  fixtures and dialog dismissal. Corrected fixture construction and explicitly
+  drained both zones; final desktop/mobile cases and the full app suite passed.
+- Hardware and other-platform acceptance remain pending. This does not resolve
+  the pre-existing RF delivery report, complete M1/M5 or add Meshtastic remote
+  administration, direct serial access, backup/restore or firmware flashing.
+- Final build/checks: `flutter analyze --no-pub` in the domain package — no
+  issues; `flutter build linux --release --no-pub` — successful; repository-root
+  `./run-field-test.sh --check` — release launcher bundle found. The running app
+  must be restarted to use the rebuilt release. Changes remain local for review.
+
+## 2026-12-02 — Laptop Wi-Fi/TCP connection options
+
+- Owner requested an alternative Wi-Fi laptop-to-MeshCore link and asked whether
+  Meshtastic allows the same. Verified official protocol/client/network sources
+  and added manual host/IP + port controls for both in Radios & connections.
+  Work continues on `feature/wifi-radio-connections`; the previous local repeater
+  changes were preserved when creating this feature branch.
+- MeshCore TCP default is 5000, with the same companion handshake, channels,
+  contact inventory, messaging and repeater tools as BLE. Added an additive
+  MeshCore transport interface; existing BLE consumers/tests remain compatible.
+- Meshtastic TCP default is 4403 and retains the current read-only configuration
+  handshake/metadata scope. Shared the existing configuration-only write guard;
+  no Meshtastic mesh/chat/admin write support is implied. Official documentation
+  says enabling Wi-Fi disables Bluetooth on supported Wi-Fi hardware/firmware.
+- Added bounded, incremental stream framing with distinct protocol markers and
+  endian rules, serialized no-replay writes, connect cancellation and disconnect
+  handling. MeshCore reconnects only its explicit endpoint without replay;
+  Meshtastic retains manual recovery. No automatic BLE/TCP fallback or LAN scan.
+- Connection type is visible in status and dashboard. Wi-Fi forms expand on
+  demand so Bluetooth discovery/PIN controls remain accessible. Firmware tools
+  still block flashing while either radio has an active BLE or network session.
+- New tests use actual localhost sockets with synthetic protocol endpoints:
+  both handshakes, split/merged frames, size validation, MeshCore repeater query,
+  local send acceptance, reconnect/no-replay, uncertain sends, stale Meshtastic
+  nonce, configuration-only write enforcement, cancellation and narrow/desktop
+  form validation. No physical node was contacted or configured.
+- Initial tests exposed fixture delayed-ACK timing with split socket writes;
+  disabling Nagle in the synthetic server and using a 200 ms timeout resolved
+  the test-only timing issue. Initial full regressions caught always-visible
+  network inputs pushing pairing controls and lazy firmware content offscreen.
+  Expandable forms restored pairing/navigation; the firmware test now scrolls
+  to its section, and network tests open the expansion explicitly.
+- Validation, using approved SDK-cache access (from app directory unless noted):
+  - `flutter test --no-pub test/radio_tcp_test.dart --reporter expanded` — 11 passed.
+  - `flutter test --no-pub test/app_test.dart test/meshtastic_connection_test.dart test/radio_tcp_test.dart --reporter expanded` — final 32 passed.
+  - `flutter analyze --no-pub` — no issues.
+  - `flutter test --no-pub --reporter expanded` — final **187 app tests passed**.
+  - Domain directory: `flutter test --no-pub --reporter expanded` — **33 passed**.
+- Documented defaults, setup, TCP trusted-LAN boundaries, source references and
+  manual acceptance in `docs/WIFI-CONNECTIONS.md`; updated READMEs and decisions.
+  No credentials, remembered endpoints or unencrypted history are persisted.
+- Hardware Wi-Fi, RF/repeater and non-Linux acceptance remains pending. No
+  firmware, SSID/password, radio setting or pairing changes were made. Existing
+  M1/RF-delivery blockers remain open; no broader milestone acceptance claimed.
+- Final verification from repository root:
+  - `git ls-files -z --modified --others --exclude-standard -- '*.dart' | xargs -0 /home/jbarr/.local/share/flutter-sdk/bin/cache/dart-sdk/bin/dart format --output=none --set-exit-if-changed` — 21 files, zero changes.
+  - `git diff --check` — clean.
+  - App directory: `flutter build linux --release --no-pub` — successful.
+  - `./run-field-test.sh --check` — rebuilt release bundle found. Restart the app
+    to use the new connection controls. Source changes remain local for review.
+
+
+## 2026-12-02 — Compact UI at the default window size
+
+- Owner requested smaller sections. Reduced welcome/empty-state artwork and
+  headings, card/panel padding and gaps, corner radii, toolbar height (76→60 px),
+  desktop rail widths (84→72 px / 204→180 px expanded), and node-list width
+  (380→340 px). Preserved readable body text, platform text scaling and themes.
+- Dashboard side-by-side threshold is now 840 px of content width. All six
+  readings, session evidence and shortcuts fit the default 1000×700 window.
+- Extended existing theme/dashboard responsiveness checks to 1000×700.
+  `MESHHUB_GLASS_PREVIEWS=/tmp/meshhub-compact-previews MESHHUB_THEME_PREVIEWS=/tmp/meshhub-compact-themes flutter test --no-pub test/glass_dashboard_test.dart test/theme_preview_test.dart test/app_test.dart test/meshcore_nodes_test.dart --reporter expanded` — **32 tests passed**. Synthetic default-window dashboard, Messages and node previews visually inspected.
+- `dart format lib/modern_shell.dart lib/main.dart lib/radio_dashboard.dart lib/meshcore_nodes_view.dart lib/mesh_theme.dart test/glass_dashboard_test.dart test/theme_preview_test.dart` completed. `flutter analyze --no-pub` clean.
+- Existing uncommitted Wi-Fi/repeater edits were preserved. This cosmetic
+  follow-up remains in the current working tree; unrelated changes were not
+  staged, committed or published. No radio operation or desktop config change.
+- `flutter build linux --release --no-pub` succeeded; `./run-field-test.sh --check` found the rebuilt local release. `git diff --check` clean. Restart MeshHUB to load the compact UI.
+
+
+## 2026-12-02 — Channel filter button alignment
+
+- Owner screenshot showed Meshtastic wrapping directly beneath All with no
+  row gap. Made All/MeshCore/Meshtastic compact with a shared label style,
+  smaller horizontal padding and no width-changing selected checkmark. Added
+  8 px run spacing when a narrow window or enlarged text requires wrapping.
+  Filtering behavior and selection semantics are unchanged.
+- `flutter analyze --no-pub` clean. `flutter test --no-pub test/channel_feed_test.dart test/app_test.dart --reporter expanded` — 15 tests passed. An ephemeral copy of the existing theme-preview harness rendered Channels at 1200×900, 1000×700 and 390×844 across all five themes (4 checks passed); desktop/phone Mesh Glass images visually inspected. The temporary harness was removed after use.
+- Existing compact-layout, Wi-Fi and repeater work was preserved. No RF operation.
+- `flutter build linux --release --no-pub` succeeded; launcher check found the updated binary. `git diff --check` clean. Restart the app to load the corrected filters.
+
+
+## 2026-12-02 — Ember Camo replaces Cyberpunk
+
+- Replaced Cyberpunk with Ember Camo in the shared palette, theme menu and
+  Settings choices. Used the owner’s supplied image as color inspiration:
+  coral orange #ff805e, charcoal #171a19/#262b29, pale gray #b8c0bb and
+  off-white #f0f1eb. Retained the shared rounded layout and typography.
+  Firesky remains the default; theme selection remains session-only.
+- Updated theme documentation, appearance-label expectations and retired-menu
+  checks. Existing uncommitted compact UI, Wi-Fi and repeater work preserved.
+- `MESHHUB_THEME_PREVIEWS=/tmp/meshhub-ember-camo-previews flutter test --no-pub test/theme_preview_test.dart test/glass_dashboard_test.dart test/app_test.dart --reporter expanded`
+  — 20 passed, 1 failed: the Mesh Glass dashboard test at 1000 px expected
+  `dashboard-desktop`, but the current content width selects the stacked
+  layout. This layout is outside the palette change and was left intact.
+  Ember Camo desktop (1000×700) and phone (390×844) previews visually inspected.
+- `flutter test --no-pub test/theme_preview_test.dart test/app_test.dart --reporter expanded`
+  — 14 passed, including five-theme selection at 1200, 1000 and 390 px,
+  retired Cyberpunk absence and minimum 4.5:1 body/muted/button contrast.
+- `flutter analyze --no-pub` — no issues. SDK Dart format check of
+  `lib/mesh_theme.dart`, `test/theme_preview_test.dart` and
+  `test/glass_dashboard_test.dart` — 3 files, no changes.
+- Flutter 3.50.1 / Dart 3.14.0. SDK commands required access outside the
+  workspace for SDK/cache state. Read-only `bluetoothctl list` could not
+  access D-Bus inside the sandbox; no radio interaction was needed or tested.
+- `flutter test --no-pub test/glass_dashboard_test.dart --plain-name 'glass controls apply without replacing existing themes' --reporter expanded`
+  — 1 passed, including Ember Camo presence in Settings.
+- `flutter build linux --release --no-pub` succeeded;
+  `./run-field-test.sh --check` found the rebuilt release. `git diff --check`
+  clean. Restart MeshHUB and select Ember Camo to use the replacement.
+  No commit, push, installation or radio operation performed.
+
+### 2026-12-12 — Repeater link verification and management
+
+- The management screen distinguishes the local companion connection, the companion's acceptance and route mode, and the repeater's administrator login and last reply timestamps.
+- Added explicit over-the-air status and telemetry requests, grouped neighbor and GPS queries, and reviewed settings shortcuts. The MeshCore 1.18.0 companion and repeater sources define the status fields and zero-padded over-the-air response formats.
+- `flutter analyze --no-pub` passed. A standalone Dart harness passed synthetic login, status and telemetry frames (including RF padding), wrong-peer rejection, timeout, and session reset. Flutter widget tests could not start because the execution sandbox blocks the local test server socket.
+- Hardware acceptance remains open. After login, use **Check link / refresh status** and compare the returned timestamp and readings with Cairn OS using the same companion.
+
+### 2026-12-12 — Repeater dashboard
+
+- Replaced expandable management sections with an open dashboard, using two columns on wide windows and a single column on narrow screens. Read-only CLI replies appear alongside the corresponding settings, GPS, and neighbor controls for the active repeater.
+- An administrator login requests an initial status read. CLI input is visible by default, and the administrator password starts masked with a reveal control. Configuration changes still use the review dialog.
+- Static analysis and the standalone protocol harness passed, including persistence of inline readings during the active session and clearing them on reset. The sandbox still blocks the Flutter widget test server socket. Physical repeater verification remains open.
+
+### 2026-12-12 — Repeater dashboard visual revision
+
+- Used the [Cairn dashboard and node screenshots](https://www.cvhvisuals.com/cairn.html) as references for information hierarchy and card treatment. MeshHub now uses its active theme for the repeater header, tinted surfaces, and adaptive metric grid. Missing readings display an em dash.
+- Static analysis passed. The source change is confined to the dashboard presentation. Physical and visual acceptance on the user's repeater remain open.
+
+### Main workspace visual revision
+
+- The landing screen shows separate MeshCore and Meshtastic states and direct access to configured channels, known nodes, and radio status. Recent messages and their existing channel links remain below.
+- The navigation rail, workspace background, radio dashboard, and shared panels use the repeater dashboard's theme-aware card styling. The overview tiles reflow on narrow windows.
+- Static analysis passed. The widget runner remains blocked by the local socket restriction in the execution sandbox.
+
+### MeshCore node favorites
+
+- A star on each node card saves or removes that node's full MeshCore public key in local application data. The inventory puts starred nodes first and can filter to Favorites. Refreshing the inventory still reads the companion normally.
+- Static analysis passed. The standalone SQLite check verified adding, reopening from an independent store, idempotent insertion, and removal without losing other favorites.
+
+### 2026-12-12 — MeshCore send and reply confirmed
+
+- The owner confirmed sending a MeshCore message from MeshHub and receiving a
+  reply in the app. Recorded the result in the M1 hardware checklist and on
+  [GitHub PR #3](https://github.com/hoksibish/MeshHUB/pull/3#issuecomment-7659575528).
+- Remaining Phase 2 work includes a two-endpoint exchange on a recorded build,
+  out-of-range and power-cycle recovery, and duplicate or interrupted-send
+  checks. Physical Wi-Fi and repeater-dashboard verification also remain open.
+- GitHub PR #9 merged the map and node inventory work. PR #10 is open for Mesh
+  Glass. The newer dashboard, Wi-Fi, repeater management and favorites work is
+  present in the local checkout. Once the current preview is reviewed, the next
+  protocol milestone is Meshtastic live messaging. Physical connection and
+  firmware readback were already reported.

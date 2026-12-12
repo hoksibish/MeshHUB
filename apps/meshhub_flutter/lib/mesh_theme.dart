@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 enum MeshHubTheme {
   firesky('Firesky'),
-  cyberpunk('Cyberpunk'),
+  emberCamo('Ember Camo'),
   retro82('Retro 82'),
   bliss('Bliss'),
   meshGlass('Mesh Glass');
@@ -20,19 +20,20 @@ enum MeshHubTheme {
       muted: Color(0xffb1b6a7),
       border: Color(0xff454c40),
       input: Color(0xff141813),
-      radius: 22,
+      radius: 16,
     ),
-    cyberpunk => const MeshPalette(
-      background: Color(0xff0d0b19),
-      panel: Color(0xff201a38),
-      primary: Color(0xffff70d9),
-      secondary: Color(0xff54e8f3),
-      text: Color(0xfff3e9ff),
-      muted: Color(0xffbdb2d9),
-      border: Color(0xff625078),
-      input: Color(0xff141024),
-      radius: 20,
+    emberCamo => const MeshPalette(
+      background: Color(0xff101312),
+      panel: Color(0xff1b201f),
+      primary: Color(0xffff7657),
+      secondary: Color(0xffc1c7c4),
+      text: Color(0xfff1f2ef),
+      muted: Color(0xffb9c0bd),
+      border: Color(0xff65706c),
+      input: Color(0xff141817),
+      radius: 5,
       mono: true,
+      bevel: true,
     ),
     retro82 => const MeshPalette(
       background: Color(0xff00172e),
@@ -43,7 +44,7 @@ enum MeshHubTheme {
       muted: Color(0xff9bb9b4),
       border: Color(0xff416c73),
       input: Color(0xff001c31),
-      radius: 20,
+      radius: 16,
       mono: true,
     ),
     meshGlass => const MeshPalette(
@@ -55,7 +56,7 @@ enum MeshHubTheme {
       muted: Color(0xffb4cdcb),
       border: Color(0xff42656b),
       input: Color(0xff10272d),
-      radius: 24,
+      radius: 18,
       glass: true,
     ),
     bliss => const MeshPalette(
@@ -67,7 +68,7 @@ enum MeshHubTheme {
       muted: Color(0xff59645f),
       border: Color(0xffa5b4ab),
       input: Color(0xffe9ede7),
-      radius: 20,
+      radius: 16,
       brightness: Brightness.light,
     ),
   };
@@ -162,7 +163,7 @@ class MeshPalette {
           backgroundColor: primary,
           foregroundColor: onAccent,
           shape: shape,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(

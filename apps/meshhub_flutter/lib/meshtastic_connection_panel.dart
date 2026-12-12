@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'meshtastic_session.dart';
+import 'radio_network_connect.dart';
 
 class MeshtasticConnectionPanel extends StatefulWidget {
   const MeshtasticConnectionPanel({super.key, required this.session});
@@ -96,6 +97,12 @@ class _MeshtasticConnectionPanelState extends State<MeshtasticConnectionPanel> {
           const SizedBox(height: 10),
           const LinearProgressIndicator(),
         ],
+        RadioNetworkConnect(
+          protocol: 'Meshtastic',
+          defaultPort: 4403,
+          enabled: !session.active && !session.scanning,
+          onConnect: session.connectNetwork,
+        ),
         if (session.awaitingPin) ...[
           const SizedBox(height: 12),
           TextField(
@@ -165,8 +172,8 @@ class _MeshtasticConnectionPanelState extends State<MeshtasticConnectionPanel> {
                 ? 'Not reported'
                 : 'Meshtastic model ${session.hardwareModel}'}',
           ),
-          const Text(
-            'Device-reported information · local Bluetooth link verified. '
+          Text(
+            'Device-reported information · ${session.transportLabel} link verified. '
             'No RF message or settings write performed by MeshHub.',
           ),
         ],

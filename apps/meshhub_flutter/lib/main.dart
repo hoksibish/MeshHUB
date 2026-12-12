@@ -6,6 +6,7 @@ import 'package:meshhub_domain/meshcore_protocol.dart';
 
 import 'field_session.dart';
 import 'meshcore_nodes_view.dart';
+import 'node_favorites.dart';
 import 'mesh_map_view.dart';
 import 'map_workspace.dart';
 import 'meshcore_pairing_prompt.dart';
@@ -17,18 +18,32 @@ import 'mesh_theme.dart';
 import 'modern_shell.dart';
 import 'mesh_glass.dart';
 import 'radio_dashboard.dart';
+import 'radio_network_connect.dart';
 import 'encrypted_message_repository.dart';
 import 'message_history_screen.dart';
 
-void main() =>
-    runApp(MeshHubApp(history: EncryptedMessageRepository.production()));
+void main() {
+  final history = EncryptedMessageRepository.production();
+  runApp(
+    MeshHubApp(
+      history: history,
+      nodeFavorites: NodeFavorites.production(history.directory.parent),
+    ),
+  );
+}
 
 class MeshHubApp extends StatefulWidget {
-  const MeshHubApp({super.key, this.fieldSession, this.history});
+  const MeshHubApp({
+    super.key,
+    this.fieldSession,
+    this.history,
+    this.nodeFavorites,
+  });
 
   /// Allows a synthetic field session in widget tests; production uses BlueZ.
   final MeshCoreFieldSession? fieldSession;
   final EncryptedMessageRepository? history;
+  final NodeFavorites? nodeFavorites;
 
   @override
   State<MeshHubApp> createState() => _MeshHubAppState();
@@ -41,13 +56,14 @@ class _MeshHubAppState extends State<MeshHubApp> {
   ThemeData get _appTheme =>
       _palette.buildTheme(opaquePanels: opaqueGlassPanels);
   MeshPalette get _palette => theme.palette;
-  Color get _panelBackground => _palette.panel;
   Color get _accent => _palette.primary;
   Color get _meshCoreAccent => _palette.primary;
   Color get _meshtasticAccent => _palette.secondary;
   MeshProtocol? filter;
   int destination = 0;
   late final MeshCoreFieldSession field;
+  late final NodeFavorites _nodeFavorites =
+      widget.nodeFavorites ?? NodeFavorites();
   final meshtastic = MeshtasticSession();
   final mapWorkspace = MapWorkspace();
   final messageInput = TextEditingController();
@@ -145,14 +161,13 @@ class _MeshHubAppState extends State<MeshHubApp> {
   Widget build(BuildContext context) {
     final scheme = _appTheme.colorScheme;
     final themedScheme = scheme;
-    final panel = _panelBackground;
     return MaterialApp(
       title: 'MeshHub',
       debugShowCheckedModeBanner: false,
       theme: _appTheme,
       home: Scaffold(
         appBar: AppBar(
-          toolbarHeight: 76,
+          toolbarHeight: 60,
           backgroundColor: _palette.background,
           foregroundColor: themedScheme.onSurface,
           elevation: 0,
@@ -257,8 +272,8 @@ class _MeshHubAppState extends State<MeshHubApp> {
                     children: [
                       Icon(
                         (field.connected || meshtastic.connected)
-                            ? Icons.bluetooth_connected
-                            : Icons.bluetooth_disabled,
+                            ? Icons.sensors
+                            : Icons.sensors_off,
                         color: (field.connected || meshtastic.connected)
                             ? _accent
                             : scheme.onSurfaceVariant,
@@ -319,36 +334,16 @@ class _MeshHubAppState extends State<MeshHubApp> {
                   Container(
                     margin: const EdgeInsets.fromLTRB(16, 0, 8, 16),
                     padding: const EdgeInsets.symmetric(vertical: 16),
-                    decoration: BoxDecoration(
-                      color: panel,
-                      borderRadius: BorderRadius.circular(28),
-                      border: Border.all(
-                        color: scheme.outlineVariant.withValues(alpha: 0.35),
-                      ),
-                    ),
+                    decoration: meshPanelDecoration(scheme),
                     child: SingleChildScrollView(
                       child: SizedBox(
                         height: constraints.maxHeight > 632
                             ? constraints.maxHeight - 32
                             : 600,
                         child: NavigationRail(
-                          minWidth: 84,
-                          minExtendedWidth: 204,
+                          minWidth: 72,
+                          minExtendedWidth: 180,
                           backgroundColor: Colors.transparent,
-                          leading: Padding(
-                            padding: const EdgeInsets.only(bottom: 24, top: 8),
-                            child: Text(
-                              constraints.maxWidth >= 1040
-                                  ? 'WORKSPACE'
-                                  : 'MESH',
-                              style: TextStyle(
-                                color: scheme.onSurfaceVariant,
-                                fontSize: 10,
-                                letterSpacing: 2,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
                           selectedIndex: destination,
                           extended: constraints.maxWidth >= 1040,
                           labelType: constraints.maxWidth >= 1040
@@ -464,7 +459,26 @@ class _MeshHubAppState extends State<MeshHubApp> {
 
   Widget _appearanceBackdrop(Widget child) => theme == MeshHubTheme.meshGlass
       ? MeshGlassBackdrop(background: glassBackground, child: child)
-      : child;
+      : DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Color.alphaBlend(
+                  _accent.withValues(alpha: .10),
+                  _palette.background,
+                ),
+                _palette.background,
+                Color.alphaBlend(
+                  _palette.secondary.withValues(alpha: .07),
+                  _palette.background,
+                ),
+              ],
+            ),
+          ),
+          child: child,
+        );
 
   Widget _workspace(BuildContext context) {
     final content = switch (destination) {
@@ -495,48 +509,79 @@ class _MeshHubAppState extends State<MeshHubApp> {
   Widget _messagesHome(BuildContext context) {
     final recent = field.messages.reversed.toList();
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+      padding: const EdgeInsets.fromLTRB(14, 8, 14, 18),
       children: [
         MeshWelcomeCard(
-          connected: field.connected,
+          connected: field.connected || meshtastic.connected,
           onConnect: () => setState(() => destination = 4),
           onChannels: () => setState(() => destination = 1),
+          onDashboard: () => setState(() => destination = 6),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 12),
         LayoutBuilder(
           builder: (context, bounds) {
-            final width = (bounds.maxWidth - 24) / 3;
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            final status = [
+              (
+                Icons.router_outlined,
+                'MeshCore radio',
+                field.connected
+                    ? 'Online'
+                    : field.connecting
+                    ? 'Connecting'
+                    : 'Offline',
+                _meshCoreAccent,
+                4,
+              ),
+              (
+                Icons.sensors,
+                'Meshtastic radio',
+                meshtastic.connected
+                    ? 'Online'
+                    : meshtastic.connecting
+                    ? 'Connecting'
+                    : 'Offline',
+                _meshtasticAccent,
+                4,
+              ),
+              (
+                Icons.tag,
+                'Configured channels',
+                '${field.channels.length}',
+                _meshCoreAccent,
+                1,
+              ),
+              (
+                Icons.hub_outlined,
+                'Known nodes',
+                '${field.contacts.length}',
+                _accent,
+                2,
+              ),
+            ];
+            final columns = bounds.maxWidth >= 645
+                ? 4
+                : bounds.maxWidth >= 236
+                ? 2
+                : 1;
+            final width = (bounds.maxWidth - (columns - 1) * 10) / columns;
+            return Wrap(
+              spacing: 10,
+              runSpacing: 10,
               children: [
-                _metricCard(
-                  Icons.bluetooth,
-                  field.connected ? 'Connected' : 'Offline',
-                  'MeshCore radio',
-                  _meshCoreAccent,
-                  width: width,
-                ),
-                const SizedBox(width: 12),
-                _metricCard(
-                  Icons.tag,
-                  '${field.channels.length}',
-                  'Configured channels',
-                  _meshCoreAccent,
-                  width: width,
-                ),
-                const SizedBox(width: 12),
-                _metricCard(
-                  Icons.forum_outlined,
-                  '${field.messages.length}',
-                  'Messages this session',
-                  _meshtasticAccent,
-                  width: width,
-                ),
+                for (final (icon, label, value, accent, target) in status)
+                  _metricCard(
+                    icon,
+                    value,
+                    label,
+                    accent,
+                    width: width,
+                    onTap: () => setState(() => destination = target),
+                  ),
               ],
             );
           },
         ),
-        const SizedBox(height: 28),
+        const SizedBox(height: 18),
         Row(
           children: [
             Expanded(
@@ -614,12 +659,14 @@ class _MeshHubAppState extends State<MeshHubApp> {
     String label,
     Color accent, {
     double width = 190,
+    VoidCallback? onTap,
   }) => MeshSummaryCard(
     icon: icon,
     value: value,
     label: label,
     accent: accent,
     width: width,
+    onTap: onTap,
   );
 
   /// Shared screen hierarchy with palette-specific radio instrumentation.
@@ -635,7 +682,7 @@ class _MeshHubAppState extends State<MeshHubApp> {
       children: [
         Row(
           children: [
-            Icon(icon, size: 23, color: _accent),
+            MeshIconBadge(icon: icon, accent: _accent, size: 21),
             const SizedBox(width: 10),
             Flexible(
               child: Text(
@@ -690,14 +737,18 @@ class _MeshHubAppState extends State<MeshHubApp> {
                 ?.copyWith(color: colors.onSurfaceVariant),
           ),
         ],
-        const SizedBox(height: 22),
+        const SizedBox(height: 12),
         child,
       ],
     );
     return SizedBox(
       width: double.infinity,
-      child: Card(
-        child: Padding(padding: const EdgeInsets.all(22), child: content),
+      child: DecoratedBox(
+        decoration: meshPanelDecoration(
+          colors,
+          surface: Theme.of(context).cardTheme.color,
+        ),
+        child: Padding(padding: const EdgeInsets.all(14), child: content),
       ),
     );
   }
@@ -766,6 +817,7 @@ class _MeshHubAppState extends State<MeshHubApp> {
 
   Widget _nodesView(BuildContext context) => MeshCoreNodesView(
     session: field,
+    favorites: _nodeFavorites,
     onRadioDetails: () => setState(() => destination = 4),
     onShowMap: (node) {
       mapWorkspace.focusNode(node);
@@ -777,7 +829,7 @@ class _MeshHubAppState extends State<MeshHubApp> {
       MeshMapView(session: field, workspace: mapWorkspace);
 
   Widget _settingsView(BuildContext context) => ListView(
-    padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+    padding: const EdgeInsets.fromLTRB(14, 8, 14, 18),
     children: [
       _screenHeading(
         context,
@@ -856,7 +908,7 @@ class _MeshHubAppState extends State<MeshHubApp> {
         onTap: () => setState(() => destination = 4),
         child: _sectionPanel(
           context,
-          title: 'Radios & Bluetooth',
+          title: 'Radios & connections',
           icon: Icons.router_outlined,
           child: ListTile(
             dense: true,
@@ -963,20 +1015,25 @@ class _MeshHubAppState extends State<MeshHubApp> {
           'Your radio channels · session-only conversations',
           Icons.tag_rounded,
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 14),
         Wrap(
           spacing: 8,
+          runSpacing: 8,
           children: [
-            ChoiceChip(
-              label: const Text('All'),
-              selected: filter == null,
-              onSelected: (_) => setState(() => filter = null),
-            ),
-            for (final protocol in MeshProtocol.values)
+            for (final protocol in <MeshProtocol?>[
+              null,
+              ...MeshProtocol.values,
+            ])
               ChoiceChip(
-                label: Text(
-                  protocol == MeshProtocol.meshCore ? 'MeshCore' : 'Meshtastic',
-                ),
+                label: Text(switch (protocol) {
+                  null => 'All',
+                  MeshProtocol.meshCore => 'MeshCore',
+                  MeshProtocol.meshtastic => 'Meshtastic',
+                }),
+                labelStyle: Theme.of(context).textTheme.labelMedium,
+                labelPadding: const EdgeInsets.symmetric(horizontal: 8),
+                padding: EdgeInsets.zero,
+                showCheckmark: false,
                 selected: filter == protocol,
                 onSelected: (_) => setState(() => filter = protocol),
               ),
@@ -1436,11 +1493,11 @@ class _MeshHubAppState extends State<MeshHubApp> {
     final info = field.deviceInfo;
     final rf = field.identity?.radioPreset;
     return ListView(
-      padding: EdgeInsets.all(20),
+      padding: EdgeInsets.all(14),
       children: [
         _screenHeading(
           context,
-          'Radios & Bluetooth',
+          'Radios & connections',
           'MeshCore and Meshtastic connections, readback and session diagnostics',
           Icons.router_outlined,
         ),
@@ -1450,7 +1507,9 @@ class _MeshHubAppState extends State<MeshHubApp> {
           runSpacing: 8,
           children: [
             _metricCard(
-              Icons.bluetooth_connected,
+              field.selected?.endpoint != null
+                  ? Icons.wifi
+                  : Icons.bluetooth_connected,
               field.connected ? 'Online' : 'Offline',
               'MeshCore link',
               _accent,
@@ -1473,8 +1532,10 @@ class _MeshHubAppState extends State<MeshHubApp> {
         _sectionPanel(
           context,
           title: 'MeshCore connection',
-          subtitle: 'Bluetooth LE companion · pair and connect here',
-          icon: field.connected
+          subtitle: 'Bluetooth LE or Wi-Fi / TCP companion',
+          icon: field.selected?.endpoint != null
+              ? Icons.wifi
+              : field.connected
               ? Icons.bluetooth_connected
               : Icons.bluetooth_disabled,
           child: Column(
@@ -1492,7 +1553,7 @@ class _MeshHubAppState extends State<MeshHubApp> {
                 title: Text(field.selected?.name ?? 'No radio selected'),
                 subtitle: Text(
                   field.connected
-                      ? 'Connected / paired · ${field.status}'
+                      ? '${field.transportLabel} connected · ${field.status}'
                       : 'Not ready · ${field.status}',
                 ),
               ),
@@ -1511,12 +1572,18 @@ class _MeshHubAppState extends State<MeshHubApp> {
                   if (field.connected || field.connecting)
                     OutlinedButton.icon(
                       onPressed: () => unawaited(field.disconnect()),
-                      icon: const Icon(Icons.bluetooth_disabled, size: 18),
+                      icon: const Icon(Icons.link_off, size: 18),
                       label: Text(
                         field.connecting ? 'Cancel connection' : 'Disconnect',
                       ),
                     ),
                 ],
+              ),
+              RadioNetworkConnect(
+                protocol: 'MeshCore',
+                defaultPort: 5000,
+                enabled: !field.connected && !field.busy && !field.scanning,
+                onConnect: field.connectNetwork,
               ),
               if (field.awaitingPairingPin)
                 MeshCorePairingPrompt(session: field),
@@ -1566,8 +1633,10 @@ class _MeshHubAppState extends State<MeshHubApp> {
         _sectionPanel(
           context,
           title: 'Meshtastic connection',
-          subtitle: 'Bluetooth LE · in-app PIN pairing · device readback',
-          icon: Icons.bluetooth,
+          subtitle: 'Bluetooth LE or Wi-Fi / TCP · device readback',
+          icon: meshtastic.networkEndpoint != null
+              ? Icons.wifi
+              : Icons.bluetooth,
           child: MeshtasticConnectionPanel(session: meshtastic),
         ),
         const SizedBox(height: 12),

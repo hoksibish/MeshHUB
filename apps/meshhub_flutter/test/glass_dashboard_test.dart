@@ -55,6 +55,7 @@ void main() {
   for (final size in [
     const Size(1440, 960),
     const Size(1200, 900),
+    const Size(1000, 700),
     const Size(900, 600),
     const Size(390, 844),
   ]) {
@@ -121,7 +122,7 @@ void main() {
         );
         expect(
           find.byKey(const ValueKey('dashboard-desktop')),
-          size.width >= 1440 ? findsOneWidget : findsNothing,
+          size.width >= 1000 ? findsOneWidget : findsNothing,
         );
         await capture(tester, boundary, 'dashboard-${size.width.toInt()}');
 
@@ -149,7 +150,7 @@ void main() {
         expect(find.text('Reachability unknown'), findsOneWidget);
         expect(
           find.byKey(const ValueKey('nodes-desktop-split')),
-          size.width >= 1200 ? findsOneWidget : findsNothing,
+          size.width >= 1000 ? findsOneWidget : findsNothing,
         );
         await capture(tester, boundary, 'nodes-${size.width.toInt()}');
         expect(radio.writes.length, commands);
@@ -184,7 +185,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    for (final name in ['Firesky', 'Cyberpunk', 'Retro 82', 'Bliss']) {
+    for (final name in ['Firesky', 'Ember Camo', 'Retro 82', 'Bliss']) {
       expect(find.text(name), findsOneWidget);
     }
     await tester.ensureVisible(find.text('Solid'));
