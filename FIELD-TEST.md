@@ -1,6 +1,6 @@
 # MeshHub M1 Field Test — current UI branch (Omarchy Linux)
 
-**Checkpoint:** The latest preview stacks modern UI (PR #5), MeshCore in-app pairing (PR #6), and encrypted history (PR #7) on the UI/field branches (PR #4 / #3). The composer investigation builds on PR #7; see `docs/MESHCORE-SEND-INVESTIGATION.md`. These remain review branches, not an accepted M1 release. This is a field-test build, not a validated over-the-air release. The real Heltec was read back as Heltec V3, MeshCore Companion `v1.18.0-81dbae5`, protocol 14. A local BLE disconnect/reconnect completed a fresh Companion handshake on 2026-11-24 UTC; radio power-cycle, range, BlueZ restart, and real RF messaging remain unverified.
+**Checkpoint (2026-12-12):** The owner reported sending a MeshCore message from MeshHub and receiving a reply in the app. See [M1 hardware results](docs/M1-HARDWARE-RESULTS.md) for the scope of that confirmation. The Phase 2 procedure below remains open for a repeatable run on a recorded build, including the reconnect and interrupted-send checks.
 
 ## Build and launch
 
@@ -70,12 +70,12 @@ For each case, record **UTC time | host build/commit | radio firmware | BLE/RF p
 - BLE-07: permission denial/wrong PIN only when owner deliberately coordinates it; never record a code.
 - MSG-03/04: duplicate inbound and disconnect during outbound; do not repeat an uncertain send.
 
-**Gate:** A launchable app and one local BLE recovery do not complete M1. Without the second endpoint, real send/receive/recipient-delivery cases remain blocked. Stop for owner review; no merge without approval.
+**Gate:** The owner confirmed the basic send and reply exchange. M1 hardware sign-off still requires review of the remaining cases in the hardware results.
 
 
 ## Phase 2 — repeatable two-endpoint regression check
 
-The earlier owner test received by two participants, while a later message sent from the inline channel interface did not reach those participants despite reportedly remaining in repeater range. **Cause is unknown.** Do not treat the earlier successful send as proof that the updated composer works end to end.
+The earlier owner test received by two participants, while a later message sent from the inline channel interface did not reach those participants despite reportedly remaining in repeater range. The cause remains unknown. The December 12 owner report confirms a successful exchange. The steps below capture the build and diagnostics needed for repeatable regression coverage.
 
 Perform these only with a second independently reachable MeshCore endpoint and after the owner has verified lawful RF operation and shared channel settings outside the public repository:
 

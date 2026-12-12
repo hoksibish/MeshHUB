@@ -34,3 +34,13 @@ jobs:
           flutter analyze
           flutter test
           flutter build linux --release
+      - name: Package Linux preview
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: tar -C apps/meshhub_flutter/build/linux/x64/release -czf meshhub-linux-x64.tar.gz bundle
+      - name: Upload Linux preview
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: meshhub-linux-x64
+          path: meshhub-linux-x64.tar.gz
+          if-no-files-found: error

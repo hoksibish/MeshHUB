@@ -4,6 +4,7 @@ import 'package:bluez/bluez.dart';
 import 'package:meshhub_domain/meshhub_domain.dart';
 
 import 'ble_pairing.dart';
+import 'meshcore_transport.dart';
 
 /// Low-level boundary: all IDs are BlueZ object paths, never name heuristics.
 abstract interface class MeshCoreBleDevice {
@@ -38,7 +39,7 @@ typedef MeshCoreBleDeviceFactory = Future<MeshCoreBleDevice> Function(
 );
 
 /// A local GATT write is not RF delivery; errors during writes are uncertain.
-class MeshCoreBleTransport implements RadioTransport {
+class MeshCoreBleTransport implements MeshCoreTransport {
   MeshCoreBleTransport({
     required this.selectedId,
     MeshCoreBleDeviceFactory? deviceFactory,
@@ -61,7 +62,9 @@ class MeshCoreBleTransport implements RadioTransport {
   static const txUuid = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
   static const maxFrameBytes = 176;
 
+  @override
   final String selectedId;
+  @override
   final bool allowPairing;
   final Duration servicesTimeout;
   final MeshCoreBleDeviceFactory _deviceFactory;
@@ -84,9 +87,11 @@ class MeshCoreBleTransport implements RadioTransport {
   MeshProtocol get protocol => MeshProtocol.meshCore;
   @override
   Stream<List<int>> get frames => _frames.stream;
+  @override
   Stream<bool> get readiness => _states.stream;
 
   /// GATT notification readiness only; caller must perform Companion handshake.
+  @override
   bool get ready => _ready;
 
   void _setReady(bool value) {

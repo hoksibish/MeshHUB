@@ -28,7 +28,7 @@ void main() {
       await tester.pumpWidget(const MeshHubApp());
       await tester.tap(find.text('More'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Radios & Bluetooth'));
+      await tester.tap(find.text('Radios & connections'));
       await tester.pumpAndSettle();
       expect(find.text('Discover MeshCore radios'), findsOneWidget);
       expect(find.text('No radio selected'), findsOneWidget);
@@ -115,9 +115,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(MeshWelcomeCard), findsOneWidget);
-    expect(find.byType(MeshSummaryCard), findsNWidgets(3));
+    expect(find.byType(MeshSummaryCard), findsNWidgets(4));
     expect(find.byType(MeshActivityEmpty), findsOneWidget);
-    expect(find.text('YOUR OFF-GRID WORKSPACE'), findsOneWidget);
+    expect(find.text('Mesh overview'), findsOneWidget);
 
     await openChannels(tester);
     expect(find.text('Channels'), findsWidgets);
@@ -136,7 +136,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(MeshWelcomeCard), findsOneWidget);
-    expect(find.text('YOUR OFF-GRID WORKSPACE'), findsOneWidget);
+    expect(find.text('Mesh overview'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await openChannels(tester);
     expect(find.text('Channels'), findsWidgets);
@@ -202,7 +202,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Radios & Bluetooth'), findsOneWidget);
+    expect(find.text('Radios & connections'), findsOneWidget);
     expect(find.text('Discover MeshCore radios'), findsOneWidget);
     expect(find.text('MeshCore connection'), findsWidgets);
     expect(tester.takeException(), isNull);
@@ -223,7 +223,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Radios & Bluetooth'), findsOneWidget);
+    expect(find.text('Radios & connections'), findsOneWidget);
     final darkTheme = Theme.of(tester.element(find.byType(Scaffold).first));
     expect(darkTheme.brightness, Brightness.dark);
     expect(
@@ -259,6 +259,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Firmware Manager'),
+      250,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(find.text('Firmware Manager'), findsOneWidget);
     await tester.ensureVisible(find.text('Open').last);
     await tester.pumpAndSettle();

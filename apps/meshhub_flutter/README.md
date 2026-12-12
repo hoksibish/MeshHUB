@@ -86,7 +86,11 @@ Offline operation requires the firmware image and relevant local tools to have b
 
 ### Appearance
 
-The palette menu and Settings → Appearance now offer **Firesky, Cyberpunk, Retro 82 and Bliss**. These replace Light, Dark and Tactical. Firesky is the launch default; theme selection remains session-only. See `../../docs/THEMES.md` for the requested Omarchy references, design treatments and responsive/contrast verification.
+The palette menu and Settings → Appearance now offer **Mesh Glass, Firesky, Ember Camo, Retro 82 and Bliss**. These replace Light, Dark and Tactical. Firesky is the launch default; theme selection remains session-only. See `../../docs/THEMES.md` for the requested Omarchy references, design treatments and responsive/contrast verification.
+
+### Radio dashboard and node workspace
+
+Open Dashboard in the desktop sidebar, the dashboard toolbar icon, or More/Settings → Radio dashboard. Existing session evidence supplies connection, RF settings, contact counts, message counters and history status. Battery remains unavailable. Wide windows show node list/details side by side; phones use inline expansion. Mesh Glass adds original Contours/Aurora/Solid backgrounds and an Opaque panels switch in Appearance. See `../../docs/MESH-GLASS-DASHBOARD.md` for evidence limits and the manual checklist.
 
 ### MeshCore Bluetooth pairing inside MeshHub
 
@@ -124,3 +128,13 @@ Open the clock/history icon at the top right, or **Settings → Privacy → View
 If saving fails, the app shows an error and retains the affected messages in memory. **Unlock / retry history** retries storage without retransmitting anything over RF. Keep the app open until unsaved messages are stored. Limits are 10,000 records / 16 MiB; reaching either limit reports failure rather than silently deleting older history. The keyring and encrypted file must both survive to recover history; key backup/export, application PIN locking and cross-device sync are not implemented.
 
 See `../../docs/ENCRYPTED-HISTORY.md` for design, threat model, tests and recovery limitations. `dart run tool/history_keyring_probe.dart` exercises the real keyring with disposable synthetic ciphertext; it creates/reuses only MeshHub's dedicated key and never prints it.
+
+## Wi-Fi / TCP connection preview
+
+Open **Radios & connections**, disconnect the active radio for that protocol,
+then enter its host/IP and port in the Wi-Fi form. Defaults: MeshCore **5000**,
+Meshtastic **4403**. Configure Wi-Fi on compatible node firmware first using its
+supported setup process. Meshtastic Wi-Fi normally disables Bluetooth. Use a
+trusted LAN: these TCP links have no transport encryption. MeshCore supports its
+existing companion/repeater functions over TCP; Meshtastic remains read-only.
+See [Wi-Fi setup, sources and acceptance checklist](../../docs/WIFI-CONNECTIONS.md).

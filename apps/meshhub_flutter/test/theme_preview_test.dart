@@ -15,12 +15,13 @@ double contrast(Color a, Color b) {
 }
 
 void main() {
-  test('all four palettes keep text and button labels readable', () {
+  test('all five palettes keep text and button labels readable', () {
     expect(MeshHubTheme.values.map((t) => t.label), [
       'Firesky',
-      'Cyberpunk',
+      'Ember Camo',
       'Retro 82',
       'Bliss',
+      'Mesh Glass',
     ]);
     for (final choice in MeshHubTheme.values) {
       final p = choice.palette;
@@ -43,8 +44,12 @@ void main() {
     }
   });
 
-  for (final size in [const Size(1200, 900), const Size(390, 844)]) {
-    testWidgets('four themes render and switch at ${size.width.toInt()}px', (
+  for (final size in [
+    const Size(1200, 900),
+    const Size(1000, 700),
+    const Size(390, 844),
+  ]) {
+    testWidgets('five themes render and switch at ${size.width.toInt()}px', (
       tester,
     ) async {
       tester.view.physicalSize = size;
@@ -80,7 +85,7 @@ void main() {
       for (final choice in MeshHubTheme.values) {
         await tester.tap(find.byTooltip('Theme'));
         await tester.pumpAndSettle();
-        for (final retired in ['light', 'dark', 'tactical']) {
+        for (final retired in ['light', 'dark', 'tactical', 'Cyberpunk']) {
           expect(find.text(retired), findsNothing);
         }
         await tester.tap(find.text(choice.label).last);
@@ -107,7 +112,7 @@ void main() {
           });
         }
       }
-      expect(backgrounds, hasLength(4));
+      expect(backgrounds, hasLength(5));
       await tester.pumpWidget(const SizedBox());
     });
   }

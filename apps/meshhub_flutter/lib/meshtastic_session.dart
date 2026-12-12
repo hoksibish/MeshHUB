@@ -6,6 +6,8 @@ import 'package:flutter/foundation.dart';
 import 'linux_meshcore_ble.dart'
     show BleObservationScan, MeshCoreBleObservation, scanBlueZ;
 import 'meshtastic_ble.dart';
+import 'meshtastic_tcp.dart';
+import 'radio_tcp.dart';
 import 'meshtastic_connection_protocol.dart';
 
 class MeshtasticSession extends ChangeNotifier {
@@ -21,6 +23,9 @@ class MeshtasticSession extends ChangeNotifier {
   final Duration handshakeTimeout;
   List<MeshCoreBleObservation> candidates = [];
   MeshCoreBleObservation? selected;
+  RadioTcpEndpoint? networkEndpoint;
+  String get transportLabel =>
+      networkEndpoint == null ? 'Bluetooth LE' : 'Wi-Fi / TCP';
   bool scanning = false, connecting = false, connected = false;
   bool _disconnecting = false;
   bool get active => connecting || connected || _disconnecting;
@@ -96,21 +101,36 @@ class MeshtasticSession extends ChangeNotifier {
     _changed();
   }
 
-  Future<void> connect(MeshCoreBleObservation candidate) async {
+  Future<void> connectNetwork(RadioTcpEndpoint endpoint) => _connect(
+    MeshCoreBleObservation(endpoint.id, endpoint.display, const []),
+    endpoint: endpoint,
+  );
+
+  Future<void> connect(MeshCoreBleObservation candidate) => _connect(candidate);
+
+  Future<void> _connect(
+    MeshCoreBleObservation candidate, {
+    RadioTcpEndpoint? endpoint,
+  }) async {
     if (active || scanning || _disposed) return;
-    if (!candidates.any((c) => c.id == candidate.id)) {
+    if (endpoint == null && !candidates.any((c) => c.id == candidate.id)) {
       throw ArgumentError('Select a discovered Meshtastic radio');
     }
     final generation = ++_generation;
     connecting = true;
     selected = candidate;
+    networkEndpoint = endpoint;
     error = null;
     nodeNumber = hardwareModel = null;
     firmwareVersion = null;
     receivedFrames = 0;
-    status = 'Connecting / pairing with Meshtastic...';
+    status = endpoint == null
+        ? 'Connecting / pairing with Meshtastic...'
+        : 'Connecting to Meshtastic over Wi-Fi / TCP...';
     _changed();
-    final link = _linkFactory();
+    final link = endpoint == null
+        ? _linkFactory()
+        : MeshtasticTcpLink(endpoint);
     _link = link;
     try {
       await link.open(
@@ -122,7 +142,7 @@ class MeshtasticSession extends ChangeNotifier {
       );
       if (generation != _generation || _disposed) return;
       status =
-          'Bluetooth connected. Reading Meshtastic device configuration...';
+          '$transportLabel connected. Reading Meshtastic device configuration...';
       _changed();
       _nonce = Random.secure().nextInt(0xfffffffe) + 1;
       final handshake = Completer<void>();
@@ -158,10 +178,11 @@ class MeshtasticSession extends ChangeNotifier {
     } catch (_) {
       if (generation != _generation || _disposed) return;
       await disconnect();
-      error =
-          'Meshtastic connection failed. Check the PIN on the node and disconnect '
-          'other clients. If the node was reflashed, remove its old pairing in '
-          'Bluetooth settings, then discover and pair again.';
+      error = endpoint != null
+          ? 'Meshtastic Wi-Fi connection failed. Check the address, port and network. Enable Wi-Fi on compatible firmware first, then reconnect.'
+          : 'Meshtastic connection failed. Check the PIN on the node and disconnect '
+                'other clients. If the node was reflashed, remove its old pairing in '
+                'Bluetooth settings, then discover and pair again.';
       _changed();
     }
   }
@@ -235,6 +256,7 @@ class MeshtasticSession extends ChangeNotifier {
     nodeNumber = hardwareModel = null;
     firmwareVersion = null;
     status = 'Disconnected';
+    networkEndpoint = null;
     final link = _link;
     _link = null;
     final data = _dataSubscription, lost = _disconnectSubscription;
