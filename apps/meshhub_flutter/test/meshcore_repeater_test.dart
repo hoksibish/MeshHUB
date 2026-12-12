@@ -327,7 +327,11 @@ void main() {
       );
       await tester.tap(find.text('Test relay'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Manage repeater'));
+      await Scrollable.ensureVisible(
+        tester.element(find.text('Manage repeater')),
+        alignment: 0.5,
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Manage repeater'));
       await tester.pumpAndSettle();
       expect(find.byType(MeshCoreRepeaterScreen), findsOneWidget);

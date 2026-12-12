@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:meshhub_flutter/meshcore_nodes_view.dart';
 import 'package:meshhub_flutter/field_session.dart';
 import 'package:meshhub_flutter/main.dart';
 import 'package:meshhub_flutter/mesh_glass.dart';
@@ -122,7 +123,9 @@ void main() {
         );
         expect(
           find.byKey(const ValueKey('dashboard-desktop')),
-          size.width >= 1000 ? findsOneWidget : findsNothing,
+          tester.getSize(find.byType(RadioDashboard)).width - 28 >= 840
+              ? findsOneWidget
+              : findsNothing,
         );
         await capture(tester, boundary, 'dashboard-${size.width.toInt()}');
 
@@ -150,7 +153,9 @@ void main() {
         expect(find.text('Reachability unknown'), findsOneWidget);
         expect(
           find.byKey(const ValueKey('nodes-desktop-split')),
-          size.width >= 1000 ? findsOneWidget : findsNothing,
+          tester.getSize(find.byType(MeshCoreNodesView)).width >= 820
+              ? findsOneWidget
+              : findsNothing,
         );
         await capture(tester, boundary, 'nodes-${size.width.toInt()}');
         expect(radio.writes.length, commands);
