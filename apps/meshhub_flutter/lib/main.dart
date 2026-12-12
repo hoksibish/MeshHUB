@@ -743,12 +743,15 @@ class _MeshHubAppState extends State<MeshHubApp> {
     );
     return SizedBox(
       width: double.infinity,
-      child: DecoratedBox(
-        decoration: meshPanelDecoration(
-          colors,
-          surface: Theme.of(context).cardTheme.color,
+      child: Material(
+        type: MaterialType.transparency,
+        child: Ink(
+          decoration: meshPanelDecoration(
+            colors,
+            surface: Theme.of(context).cardTheme.color,
+          ),
+          child: Padding(padding: const EdgeInsets.all(14), child: content),
         ),
-        child: Padding(padding: const EdgeInsets.all(14), child: content),
       ),
     );
   }
